@@ -252,17 +252,24 @@ router.post('/api/scan/stop', isAuthenticated, async (req, res) => {
  *   post:
  *     summary: Webhook for document updates
  *     description: |
- *       Processes incoming webhook notifications from Paperless-ngx about document
- *       changes, additions, or deletions. The webhook allows Zettelrobbe to respond
- *       to document changes in real-time.
+ *       Called by a Paperless-ngx workflow when a document was added or
+ *       changed. The request carries the document URL, not an event. The
+ *       document ID is read from the part `/documents/<id>/` of that URL, the
+ *       document is fetched from Paperless-ngx and put into the analysis queue
+ *       with the skip rules applied.
  *
- *       When a new document is added or updated in Paperless-ngx, this endpoint can
- *       trigger automatic AI processing for metadata extraction.
+ *       The request is answered only after the queue has been processed, so
+ *       the call can take as long as the analysis. An optional `prompt`
+ *       replaces the configured system prompt for this run.
+ *
+ *       Failures to read the URL or to fetch the document are answered with
+ *       status 200 and a plain-text message, not with an error status.
  *     tags:
  *       - Documents
  *       - API
  *       - System
  *     security:
+ *       - BearerAuth: []
  *       - ApiKeyAuth: []
  *     requestBody:
  *       required: true
@@ -271,72 +278,60 @@ router.post('/api/scan/stop', isAuthenticated, async (req, res) => {
  *           schema:
  *             type: object
  *             required:
- *               - event_type
- *               - document_id
+ *               - url
  *             properties:
- *               event_type:
+ *               url:
  *                 type: string
- *                 description: Type of event that occurred
- *                 enum: ["added", "updated", "deleted"]
- *                 example: "added"
- *               document_id:
- *                 type: integer
- *                 description: ID of the affected document
- *                 example: 123
- *               document_info:
- *                 type: object
- *                 description: Additional information about the document (optional)
- *                 properties:
- *                   title:
- *                     type: string
- *                     example: "Invoice"
+ *                 description: URL of the document in Paperless-ngx. It must contain `/documents/<id>/`.
+ *                 example: "https://paperless.example.com/documents/123/"
+ *               prompt:
+ *                 type: string
+ *                 description: Optional system prompt used instead of the configured one for this run
  *     responses:
- *       200:
- *         description: Webhook processed successfully
+ *       202:
+ *         description: The document was accepted and the queue was processed
  *         content:
  *           application/json:
  *             schema:
  *               type: object
  *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
  *                 message:
  *                   type: string
- *                   example: "Document event processed"
- *                 processing_queued:
- *                   type: boolean
- *                   description: Whether AI processing was queued for this document
- *                   example: true
+ *                   example: "Document accepted for processing"
+ *                 documentId:
+ *                   type: integer
+ *                   description: Document ID taken from the URL
+ *                   example: 123
+ *                 queuePosition:
+ *                   type: integer
+ *                   description: Number of documents left in the queue after processing
+ *                   example: 0
+ *       200:
+ *         description: |
+ *           The call failed. The body is plain text, either `Invalid document URL format` (no `/documents/<id>/` in
+ *           the URL, or the document could not be fetched) or
+ *           `Internal server error`.
+ *         content:
+ *           text/plain:
+ *             schema:
+ *               type: string
+ *               example: "Invalid document URL format"
  *       400:
- *         description: Invalid webhook payload
+ *         description: The body has no `url`
  *         content:
- *           application/json:
+ *           text/plain:
  *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 error:
- *                   type: string
- *                   example: "Missing required fields: event_type, document_id"
- *       401:
- *         description: Unauthorized - invalid or missing API key
+ *               type: string
+ *               example: "Missing document URL"
+ *       404:
+ *         description: Paperless-ngx has no document with the ID taken from the URL
  *         content:
- *           application/json:
+ *           text/plain:
  *             schema:
- *               type: object
- *               properties:
- *                 error:
- *                   type: string
- *                   example: "Unauthorized: Invalid API key"
- *       500:
- *         description: Server error processing webhook
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
+ *               type: string
+ *               example: "Document with ID 123 not found"
+ *       302:
+ *         description: Neither a valid API key nor a valid session was sent; redirects to `/login`
  */
 router.post('/api/webhook/document', isAuthenticated, async (req, res) => {
   try {
