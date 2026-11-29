@@ -106,16 +106,15 @@ async function appliedTags(paperlessService, existing = []) {
   const server = createTagServer(existing);
   const originalClient = paperlessService.client;
   paperlessService.client = server;
-  paperlessService.tagCache.clear();
-  paperlessService.lastTagRefresh = 0;
+  // An empty CachedNameIdEnum loads from the fake server on its next read.
+  paperlessService.tags.invalidate();
   try {
     const { tagIds } = await paperlessService.processTags([]);
     const byId = new Map([...server.tags.values()].map((t) => [t.id, t.name]));
     return { names: tagIds.map((id) => byId.get(id)), created: server.created };
   } finally {
     paperlessService.client = originalClient;
-    paperlessService.tagCache.clear();
-    paperlessService.lastTagRefresh = 0;
+    paperlessService.tags.invalidate();
   }
 }
 

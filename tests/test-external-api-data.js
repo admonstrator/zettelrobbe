@@ -252,6 +252,9 @@ const FAKES = {
   },
   '../services/setupService': { isConfigured: async () => true },
   '../services/thumbnailCache': {
+    // Ollama and the OpenAI family cache the thumbnail through this module;
+    // "already cached" is what the files written in main() would answer.
+    cacheThumbnail: async () => true,
     removeThumbnailCacheForDocumentIds: async () => {},
   },
 };

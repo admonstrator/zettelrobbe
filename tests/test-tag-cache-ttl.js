@@ -44,25 +44,37 @@ function setTtl(value) {
   else process.env[KEY] = value;
 }
 
-/** ensureTagCache() on a filled cache of `ageSeconds`; whether it refreshed. */
+/**
+ * ensureTagCache() on a filled cache of `ageSeconds`; whether it refreshed.
+ * The tags live in a CachedNameIdEnum (services/CachedNameIdEnum.js), which
+ * asks paperlessService.CACHE_LIFETIME for its lifetime on every check.
+ */
 async function refreshesAtAge(ageSeconds) {
   const refreshes = [];
-  const realRefresh = paperlessService.refreshTagCache;
+  const tags = paperlessService.tags;
+  const realFlush = tags.flush_cache;
+  const realClient = paperlessService.client;
   const realLog = console.log;
-  paperlessService.refreshTagCache = async () => {
+  const realDebug = console.debug;
+  tags.flush_cache = async () => {
     refreshes.push(Date.now());
   };
+  // ensureTagCache() returns early without a client; the stub never uses it.
+  paperlessService.client = /** @type {any} */ ({});
   console.log = () => {};
+  console.debug = () => {};
   try {
-    paperlessService.tagCache.set('inbox', { id: 1, name: 'Inbox' });
-    paperlessService.lastTagRefresh = Date.now() - ageSeconds * 1000;
+    tags._add_all([{ id: 1, name: 'Inbox' }]);
+    tags.cache_last_fetch_time = Date.now() - ageSeconds * 1000;
     await paperlessService.ensureTagCache();
     return refreshes.length > 0;
   } finally {
-    paperlessService.refreshTagCache = realRefresh;
+    tags.flush_cache = realFlush;
+    paperlessService.client = realClient;
     console.log = realLog;
-    paperlessService.tagCache.clear();
-    paperlessService.lastTagRefresh = 0;
+    console.debug = realDebug;
+    tags.invalidate();
+    tags.cache_last_fetch_time = 0;
   }
 }
 

@@ -295,23 +295,21 @@ router.get('/setup', async (req, res) => {
       console.warn(
         '[SECURITY] Attempting to access /setup in degraded state (corrupted database)'
       );
-      return res
-        .status(500)
-        .render('setup-error', {
+      try {
+        return res.status(500).render('setup-error', {
           title: 'System Configuration Error',
           errorMessage:
             'The configuration exists, but the database cannot be read or is corrupted. Check the system logs and whether the database is intact.',
           supportText:
             'Possible causes: the database file was deleted or corrupted, file permissions changed, or the database is locked. Check the database and its permissions, then restart the application.',
-        })
-        .catch(() => {
-          // Fallback if setup-error template doesn't exist
-          res
-            .status(500)
-            .send(
-              '<h1>System Configuration Error</h1><p>Database is inaccessible. Please contact your administrator.</p>'
-            );
         });
+      } catch {
+        return res
+          .status(500)
+          .send(
+            '<h1>System Configuration Error</h1><p>Database is inaccessible. Please contact your administrator.</p>'
+          );
+      }
     }
 
     // Check both configuration and users
