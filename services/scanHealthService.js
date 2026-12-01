@@ -25,6 +25,8 @@ const DEFAULT_FAILURE_THRESHOLD = 3;
 const RUN_STATUS = {
   OK: 'ok',
   PAPERLESS_UNREACHABLE: 'paperless_unreachable',
+  /** The AI provider did not answer; the run stopped (issue #451). */
+  AI_UNAVAILABLE: 'ai_unavailable',
   ERROR: 'error',
 };
 

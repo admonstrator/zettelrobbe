@@ -18,6 +18,7 @@ const paperlessService = require('./paperlessService.js');
 const setupService = require('./setupService.js');
 const documentPipeline = require('./documentPipeline.js');
 const activityService = require('./activityService.js');
+const aiAvailability = require('./aiAvailability.js');
 const documentProcessingService = require('./documentProcessingService');
 /** @type {{ afterRun: (trigger: string, queued: number) => unknown }} */
 const ocrAutoProcessService = require('./ocrAutoProcessService');
@@ -45,6 +46,12 @@ class WebhookQueueService {
     /** @type {QueueEntry[]} */
     this.documentQueue = [];
     this.isProcessing = false;
+    /**
+     * True while the AI provider is not reachable (issue #451): the entries
+     * wait in the queue, and aiAvailability resumes the queue once the
+     * provider answers.
+     */
+    this.waitingForAi = false;
   }
 
   /**
@@ -98,7 +105,8 @@ class WebhookQueueService {
   /**
    * Works through the queue until it is empty. A call while the queue is
    * already being worked on returns at once; the running pass picks up what
-   * was added.
+   * was added. So does a call while the AI provider is not reachable: the
+   * entries wait until it answers, and the queue resumes by itself.
    *
    * @param {string} [customPrompt] - prompt to analyse with instead of the configured one
    * @returns {Promise<void>}
@@ -108,7 +116,13 @@ class WebhookQueueService {
       console.log('Using custom prompt:', customPrompt);
     }
 
-    if (this.isProcessing || this.documentQueue.length === 0) return;
+    if (
+      this.isProcessing ||
+      this.waitingForAi ||
+      this.documentQueue.length === 0
+    ) {
+      return;
+    }
 
     this.isProcessing = true;
 
@@ -144,11 +158,8 @@ class WebhookQueueService {
       const getExternalApiData = documentPipeline.externalApiDataForRun();
 
       while (this.documentQueue.length > 0) {
-        const {
-          document: doc,
-          applySkipRules,
-          source,
-        } = /** @type {QueueEntry} */ (this.documentQueue.shift());
+        const entry = /** @type {QueueEntry} */ (this.documentQueue.shift());
+        const { document: doc, applySkipRules, source } = entry;
 
         // The scan may be on this document right now and writes its result
         // back itself; a second analysis would be paid twice.
@@ -195,6 +206,22 @@ class WebhookQueueService {
           );
           activityService.finish('analysis', doc.id, 'done');
         } catch (error) {
+          // The provider is not there: the pipeline left the document as it
+          // was. It goes back to the front, the rest waits behind it, and the
+          // queue resumes with the same prompt once the provider answers.
+          if (aiAvailability.isUnavailableError(error)) {
+            this.documentQueue.unshift(entry);
+            this.waitingForAi = true;
+            console.warn(
+              `Webhook queue paused: ${/** @type {Error} */ (error).message}. ` +
+                `${this.documentQueue.length} document(s) wait and are analysed once the AI provider answers.`
+            );
+            aiAvailability.whenAvailable('webhook-queue', () => {
+              this.waitingForAi = false;
+              return this.processQueue(customPrompt);
+            });
+            break;
+          }
           // A failed analysis or write-back leaves no "processing" mark behind.
           await documentModel.setProcessingStatus(doc.id, doc.title, 'failed');
           activityService.finish('analysis', doc.id, 'failed');

@@ -632,6 +632,30 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    version: 19,
+    description:
+      'Take documents off the failed list whose analysis failed only because the AI provider could not be reached',
+    up: (database) => {
+      // Until issue #451 an analysis whose request never reached the AI
+      // provider was recorded like any other failure, with the connection
+      // code as its reason, and the document waited on the failed list for
+      // a reset by hand. Nothing was wrong with those documents. Since then
+      // such a failure records nothing (services/aiAvailability.js), so
+      // these rows can only be older ones: they go, with their processing
+      // status, and the next scan analyses the documents. The codes are
+      // aiAvailability's CONNECT_CODES as they were when this ran.
+      const match = `source = 'ai' AND failed_reason IN (
+        'ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH',
+        'ENETUNREACH', 'UND_ERR_CONNECT_TIMEOUT'
+      )`;
+      database.exec(`
+        DELETE FROM processing_status WHERE document_id IN
+          (SELECT document_id FROM failed_documents WHERE ${match})
+      `);
+      database.exec(`DELETE FROM failed_documents WHERE ${match}`);
+    },
+  },
 ];
 
 /** Newest rows the name-mapping list keeps; older ones are pruned on insert. */

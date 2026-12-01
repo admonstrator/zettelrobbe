@@ -28,6 +28,7 @@ const AIServiceFactory = require('./aiServiceFactory');
 const mistralOcrService = require('./mistralOcrService');
 const skipRuleService = require('./skipRuleService');
 const activityService = require('./activityService');
+const aiAvailability = require('./aiAvailability');
 const { OCR_BEFORE_AI_REASON, documentCarriesTag } = require('./ocrBeforeAi');
 const {
   shouldQueueForOcrOnAiError,
@@ -251,7 +252,9 @@ class DocumentPipeline {
    * failed before, ignored, not editable, matched by a skip rule, sent to OCR
    * before its first analysis, too short, waiting for OCR, out of attempts).
    * Throws when the analysis failed; the failure is recorded, or the document
-   * queued for OCR, before it throws.
+   * queued for OCR, before it throws. When the AI provider could not be
+   * reached nothing is recorded, and the error says so
+   * (aiAvailability.isUnavailableError): the caller stops its run.
    *
    * @param {PipelineDocument} doc
    * @param {string[]} existingTags - tag names
@@ -451,6 +454,8 @@ class DocumentPipeline {
 
     // Clear the retry count on success.
     this.forgetAttempts(profile, doc.id);
+    // The provider answered; whatever waited for it goes on.
+    aiAvailability.markAvailable();
     // The caller writes the result back next.
     activityService.step('analysis', doc.id, 'writeback');
     return { analysis, originalData };
@@ -458,7 +463,9 @@ class DocumentPipeline {
 
   /**
    * Records a failed analysis (OCR fallback, failure row, attempt count) and
-   * throws the error the caller logs.
+   * throws the error the caller logs. A provider that could not be reached
+   * records nothing: the error then says so (aiAvailability
+   * .isUnavailableError) and the document is left for a later run.
    *
    * @param {Readonly<CallerProfile>} profile
    * @param {PipelineDocument} doc
@@ -467,6 +474,15 @@ class DocumentPipeline {
    * @returns {Promise<never>}
    */
   async recordAnalysisFailure(profile, doc, analysis, attempts) {
+    // The provider was not there: nothing is wrong with the document. It is
+    // left as it was, without a failure row and without an attempt, and the
+    // caller stops its run (issue #451).
+    if (await aiAvailability.isUnavailable(analysis)) {
+      aiAvailability.markUnavailable(analysis.error);
+      await documentModel.clearProcessingStatusByDocumentId(doc.id);
+      throw aiAvailability.unavailableError(analysis.error);
+    }
+
     const timedOut = isTimeoutError(analysis.error);
     const aiErrorMessage = timedOut
       ? `${buildTimeoutErrorMessage('AI')} Original error: ${analysis.error}`
