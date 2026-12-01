@@ -35,6 +35,7 @@ const dashboardStatsService = require('./dashboardStatsService.js');
 const documentProcessingService = require('./documentProcessingService.js');
 const documentPipeline = require('./documentPipeline.js');
 const activityService = require('./activityService.js');
+const aiAvailability = require('./aiAvailability.js');
 const scanControlService = require('./scanControl.js');
 
 /** @typedef {import('./scanControl.js').ScanState} ScanState */
@@ -269,6 +270,9 @@ class ScanService {
       // Asked once per run, when the first document gets that far.
       const getExternalApiData = documentPipeline.externalApiDataForRun();
 
+      // Set when the AI provider did not answer: the run stops there.
+      /** @type {string|null} */
+      let providerGone = null;
       let checked = 0;
       for (const doc of documents) {
         // Where the run is in its list, for the dashboard.
@@ -328,6 +332,13 @@ class ScanService {
           // rebuild, so a long scan does not rebuild once per document.
           dashboardStatsService.invalidate();
         } catch (error) {
+          // The provider is not there (issue #451). Nothing is wrong with
+          // this document, and the next one would fail the same way: the
+          // pipeline left it as it was, and the run stops here.
+          if (aiAvailability.isUnavailableError(error)) {
+            providerGone = messageOf(error);
+            break;
+          }
           await documentModel.setProcessingStatus(doc.id, doc.title, 'failed');
           activityService.finish('analysis', doc.id, 'failed');
           scanStats.failed += 1;
@@ -343,9 +354,30 @@ class ScanService {
         }
       }
 
-      // Documents that fail individually are not an infrastructure problem, so
-      // the run itself still counts as successful for health reporting.
-      scanHealthService.recordRunResult({ status: RUN_STATUS.OK });
+      if (providerGone) {
+        // Counted like an unreachable Paperless-ngx: the scan cannot do its
+        // job, and enough of these in a row show the dashboard banner.
+        scanStats.abortReason = 'ai_unavailable';
+        scanHealthService.recordRunResult({
+          status: RUN_STATUS.AI_UNAVAILABLE,
+          error: providerGone,
+        });
+        console.warn(
+          `Scan paused: ${providerGone}. The remaining documents are left as they are. ` +
+            `The scan starts again once the AI provider answers, and the scheduled scan (${config.scanInterval}) stays armed.`
+        );
+        // Without automatic processing nothing starts a scan by itself, and
+        // the provider coming back does not change that.
+        if (config.disableAutomaticProcessing !== 'yes') {
+          aiAvailability.whenAvailable('scan', () =>
+            this.triggerScanNow('ai-recovered')
+          );
+        }
+      } else {
+        // Documents that fail individually are not an infrastructure problem,
+        // so the run itself still counts as successful for health reporting.
+        scanHealthService.recordRunResult({ status: RUN_STATUS.OK });
+      }
     } catch (error) {
       scanHealthService.recordRunResult({
         status: RUN_STATUS.ERROR,

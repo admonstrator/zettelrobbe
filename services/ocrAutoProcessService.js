@@ -25,6 +25,7 @@ const mistralOcrService = require('./mistralOcrService');
 const documentModel = require('../models/document');
 const dashboardStatsService = require('./dashboardStatsService');
 const scanControl = require('./scanControl');
+const aiAvailability = require('./aiAvailability');
 
 const DEFAULT_INTERVAL = '*/15 * * * *';
 const DEFAULT_BATCH_SIZE = 10;
@@ -303,6 +304,8 @@ class OcrAutoProcessService {
     let failed = 0;
     let remaining = 0;
     let batches = 0;
+    /** @type {string|null} set when a provider did not answer */
+    let providerGone = null;
 
     try {
       for (;;) {
@@ -368,6 +371,13 @@ class OcrAutoProcessService {
             // dashboard that the document counters just moved.
             dashboardStatsService.invalidate();
           } catch (error) {
+            // The OCR or the AI provider did not answer (issue #451). The
+            // item was left as it was and the next ones would fail the same
+            // way, so the drain stops; the next run tries again.
+            if (aiAvailability.isProviderGoneError(error)) {
+              providerGone = error.message;
+              break;
+            }
             // processQueueItem() already moved the item out of 'pending' and
             // recorded the failure, so the next run will not pick it up again.
             // Counting and continuing keeps one bad document from blocking the
@@ -377,6 +387,14 @@ class OcrAutoProcessService {
               `[OCR] Auto-processing failed for document ${item.document_id}: ${error.message}`
             );
           }
+        }
+
+        if (providerGone) {
+          logger.warn(
+            `[OCR] Auto-processing stopped (trigger=${trigger}): ${providerGone}. ` +
+              'Queued documents stay as they are and are retried later.'
+          );
+          break;
         }
 
         batches += 1;
