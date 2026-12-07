@@ -59,7 +59,7 @@
   "author": "admonstrator",
   "license": "MIT",
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.13.0",
+    "@anthropic-ai/sdk": "^1.14.0",
     "axios": "^1.21.1",
     "bcryptjs": "^3.0.2",
     "better-sqlite3": "^13.2.0",
@@ -83,7 +83,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/express": "^5.0.6",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.1",
     "eslint-plugin-jsdoc": "^65.5.4",
