@@ -2,6 +2,12 @@
 paths:
   - 'public/**'
   - 'views/**'
+  - 'tests/framework-css.js'
+  - 'tests/test-page-rhythm.js'
+  - 'tests/test-settings-layout.js'
+  - 'tests/test-settings-quick-start.js'
+  - 'tests/test-settings-switch-row.js'
+  - 'tests/test-settings-save-bar-browser.js'
 ---
 
 # UI ("zr")
@@ -16,7 +22,8 @@ What you write under `public/` is what the browser gets (see E6).
 - `pages/*.css` beats the framework layers; the state utilities beat everything.
 - Only two link positions in `views/partials/shell/head-start.ejs` are load-bearing: `tokens.css`
   first, `buttons.css` before `forms.css`. `tests/framework-css.js` mirrors the link order.
-- Spacing between cards comes from `--zr-page-pad` and `--zr-card-gap` only (see E18).
+- Page rhythm: see E18. A page puts its content in one `.zr-stack`, which starts at `--zr-page-pad`;
+  cards are spaced by `--zr-card-gap`, both in `tokens.css`.
   `tests/test-page-rhythm.js` fails on a margin or gap a view or page stylesheet sets itself.
 - `.hidden` is `!important` on purpose and JS toggles it all over the app. Do not fight it with a
   more specific `display`.
@@ -42,15 +49,13 @@ What you write under `public/` is what the browser gets (see E6).
 - A field with several values is `views/partials/chip-list.ejs` with `public/js/chip-list.js`
   (`window.zrChipList`, shared with the wizard and Tidy up); it still posts one hidden input.
 - Quick start (`views/partials/settings-quick-start.ejs`, `modules/settings-quick-start.js`): a
-  control there carries no `name`, only `data-mirror="<id of the real field>"` (see E16).
+  control there carries no `name`, only `data-mirror="<id of the real field>"`, and fires the real
+  field's events (see E16).
 - The AI provider and Tidy up sections render from `AI_OPTIONS` (the `aiOptions` local); an option
   carries `data-providers` to follow the provider switch. Advanced options: see E17.
 - A field pinned by the environment is locked by `lockEnvField()` in `public/js/settings.js`
   (see E10).
-- **Adding a setting** (see E12): an entry in `services/settingsCatalog.js`, its line in
-  `fieldMappings` in `public/js/settings.js`, and an `AI_OPTIONS` entry for an AI option.
-  `tests/test-settings-catalog.js` checks the lists agree; `tests/test-settings-save-golden.js`
-  pins the save (`GOLDEN_RECORD=1` re-records after a deliberate change).
+- Adding a setting: the steps are in `.claude/rules/configuration.md`.
 - The groups of the topic list fold (`modules/settings-nav.js`, sessionStorage
   `zr.settings.groups`). "Find a setting" (`modules/settings-find.js`) searches the DOM that is
   there; a field that is not rendered cannot be found.

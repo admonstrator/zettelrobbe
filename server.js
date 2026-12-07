@@ -850,7 +850,7 @@ async function startScanning() {
         ocrAutoProcessInterval
       );
       const ocrTask = cron.schedule(ocrAutoProcessInterval, async () => {
-        // Never compete with a running scan for the same AI backend (see E31).
+        // A scan is running: skip this tick, the next one comes (see E31).
         if (scanControl.running) {
           console.debug(
             '[OCR] Auto-processing skipped: a document scan is currently running.'

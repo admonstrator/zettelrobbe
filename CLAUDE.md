@@ -76,8 +76,8 @@ Rules files live in `.claude/rules/` and load on their own when you work in thei
 - `services/tidyUp*`, `duplicate*`, `entity*`, `tagSimplifyService.js`, `modelFailure.js` — Tidy up. Rules: `tidy-up.md`.
 - `config/`, `services/settings*`, `setupService.js`, `environmentOverview.js` — configuration and the settings catalogue. Rules: `configuration.md`.
 - `public/`, `views/` — the UI ("zr"): CSS layers, ES modules, EJS views, the settings page. Rules: `ui.md`.
-- `models/document.js`, `services/startupMigrations.js` — SQLite at `data/documents.db`, prepared statements, migrations at startup.
-- `services/paperlessService.js` — Paperless-ngx I/O; tags cached with a TTL. `services/reconciliationService.js` cleans up records of documents deleted in Paperless-ngx.
+- `models/document.js`, `services/startupMigrations.js` — SQLite at `data/documents.db`, prepared statements, migrations at startup. Key tables: `processed_documents`, `history_documents` (paginated in SQL with `LIMIT/OFFSET`, never in memory), `openai_metrics`, `original_documents`, `users`.
+- `services/paperlessService.js` — Paperless-ngx I/O; tags cached for `TAG_CACHE_TTL_SECONDS`. `services/reconciliationService.js` cleans up records of documents deleted in Paperless-ngx (`RECONCILIATION_INTERVAL`).
 
 ## Configuration in one paragraph
 
@@ -104,8 +104,6 @@ the offline test suite (`node scripts/run-tests.js --all`), and an OpenAPI drift
 ## Working conventions
 
 - **Branches:** `{type}-{number}-{short-description}` (e.g. `next-123-improve-history-modal`).
-- **Error logging:** user-facing operations log to both `htmlLogger` and `txtLogger` (see top of
-  `server.js`). Wrap async routes in try/catch; return meaningful status codes.
 - **Stylelint guards the stylesheets:** duplicate selectors, duplicate properties and unquoted font
   names fail the build. Keep one `@layer` block per file. `no-descending-specificity` is off.
 

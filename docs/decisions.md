@@ -18,7 +18,7 @@ here with "see" and the number. Every fact has exactly this one home. Guardrails
 - **E9** A variable the operator sets in the container environment wins over the value saved in the app. A save never writes such a key and never deletes its stored copy, because that copy applies once the environment line is gone.
 - **E10** The settings page does not explain which side wins: a field pinned by the environment is disabled with a short note naming the key. The .env export is the one expert surface.
 - **E11** "Take over" stores the value in effect without changing which side wins.
-- **E12** Every settings key has exactly one catalogue entry, and the page, the save, the wizard prefill and the .env export all derive from it. A new setting is a catalogue entry, not hand-written markup.
+- **E12** Every settings key has exactly one catalogue entry; the save, the wizard prefill and the .env export derive from it, and a test keeps the page's field list in step with it. A new setting starts as a catalogue entry, not hand-written markup.
 
 ## settings page
 
@@ -26,7 +26,7 @@ here with "see" and the number. Every fact has exactly this one home. Guardrails
 - **E14** A section inside a topic is a ruled block, never a card inside a card.
 - **E15** Every switch row carries a hint.
 - **E16** Quick start shows summaries computed from the real fields. Its controls only mirror real fields; there is never a second control that posts a setting.
-- **E17** Each section has one "Advanced options" disclosure, closed by default; the browser remembers whether it was opened.
+- **E17** The AI provider and Tidy up sections each have one "Advanced options" disclosure, closed by default; the browser remembers whether it was opened.
 
 ## look and layout
 
@@ -55,7 +55,7 @@ here with "see" and the number. Every fact has exactly this one home. Guardrails
 ## documents and OCR
 
 - **E33** Zettelrobbe never writes a decrypted file itself. A password-protected PDF stops before any provider call; Paperless-ngx removes the password and keeps the result as a new version of the same document.
-- **E34** OCR is a fallback when AI analysis fails on a document with little text, unless OCR before AI is switched on.
+- **E34** A document with too little text goes to OCR before any AI call when OCR is on, and to the failed list when it is off. OCR also steps in when AI analysis fails on a document with little text.
 
 ## AI providers
 

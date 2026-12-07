@@ -14,9 +14,9 @@
 //     drain reads every pending document, batch after batch, so a new
 //     document does not wait for the scan cron and then for the OCR cron.
 //
-// One drain at a time. A run that queues documents while a drain or a scan is
-// going on is noted (waitingTrigger), and the drain starts once both are over:
-// OCR never competes with a scan for the same AI backend (see E31).
+// One drain at a time (see E31). A run that queues documents while a drain or
+// a scan is going on is noted (waitingTrigger), and the drain starts once both
+// are over.
 
 const cron = require('node-cron');
 const config = require('../config/config');

@@ -330,8 +330,8 @@ class DocumentPipeline {
       paperlessService.getDocument(doc.id),
     ]);
 
-    // Skip rules come before both OCR and AI (see E29): a hundred pages of
-    // terms and conditions should cost neither.
+    // Skip rules (see E29), right after the fetch: they read the content and
+    // the page count.
     if (
       profile.applySkipRules &&
       (await skipRuleService.apply(originalData || doc, content))
@@ -365,6 +365,7 @@ class DocumentPipeline {
 
     // Read per document: a saved MIN_CONTENT_LENGTH applies to the next one.
     const minContentLength = config.minContentLength;
+    // see E34
     if (!content || content.length < minContentLength) {
       console.debug(
         `Document ${doc.id} has insufficient content (${content?.length || 0} chars, minimum: ${minContentLength}), skipping analysis`
@@ -557,9 +558,9 @@ class DocumentPipeline {
    *   was removed from the queue, so the document is analysed now and never
    *   queued again.
    *
-   * At most once per document (see E30): ocr_queue_history remembers every document
-   * that was ever queued, also after its queue row is gone (done and written
-   * back, removed on the OCR page). A row that is still pending or
+   * See E30. ocr_queue_history remembers every document that was ever
+   * queued, also after its queue row is gone (done and written back, removed
+   * on the OCR page). A row that is still pending or
    * processing never gets this far (isWaitingForOcr).
    *
    * `tagged` matches the tag by name, case-insensitively, through the cached

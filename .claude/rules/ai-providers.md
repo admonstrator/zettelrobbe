@@ -22,6 +22,12 @@ paths:
   - 'tests/test-ollama-*.js'
   - 'tests/test-ocr-provider-*.js'
   - 'tests/test-pdf-*.js'
+  - 'tests/test-ocr-fallback-ai-errors.js'
+  - 'tests/test-mistral-ocr-*.js'
+  - 'tests/test-ocr-pdf-render-*.js'
+  - 'tests/test-restriction-service.js'
+  - 'tests/test-unlock-follow-up.js'
+  - 'tests/test-response-truncation-detection.js'
 ---
 
 # AI providers, prompts and OCR
@@ -29,8 +35,8 @@ paths:
 ## Provider and model knowledge
 
 - `services/aiProviderRules.js` holds it (see E35): `PROVIDERS`, `resolveRules(provider, model)` and
-  `AI_OPTIONS`. Model-specific behaviour goes into `MODEL_FAMILIES` / `PROVIDER_DEFAULTS` there,
-  never into a service. The module stays pure: no provider calls, no `process.env`.
+  `AI_OPTIONS`. Model-specific behaviour goes into `MODEL_FAMILIES` / `PROVIDER_DEFAULTS` there.
+  The module stays pure: no provider calls, no `process.env`.
 - `aiServiceFactory.js` picks a service by transport (`SERVICE_BY_TRANSPORT`). `openai`, `azure`
   and `custom` share `openaiCompatibleService.js`, one instance per provider via `forProvider(id)`;
   `openaiService.js`, `azureService.js`, `customService.js` are thin re-exports kept for their
@@ -69,7 +75,7 @@ paths:
 - The instruction to a vision model comes from `ocrPrompt.js` (`resolveOcrPrompt()`): `OCR_PROMPT`,
   else the provider's built-in prompt. Mistral takes none.
 - Password-protected PDFs: see E33. `pdfPasswordService.js` detects and tests passwords with
-  poppler's `pdfinfo`; `pdfUnlockService.js` hands the one that opens the file to Paperless-ngx 3.0+
+  poppler's `pdfinfo`; `pdfUnlockService.js` takes the typed password or the `PDF_PASSWORDS` list and hands the one that opens the file to Paperless-ngx 3.0+
   (`POST /api/documents/remove_password/`); `unlockFollowUpService.js` sends the new version through
   the pipeline once (caller profile `unlock`), with the next scan as the fallback.
 - `serviceUtils.js` also classifies AI errors for the OCR fallback (`shouldQueueForOcrOnAiError()`);

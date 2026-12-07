@@ -15,6 +15,8 @@ paths:
   - 'tests/test-ocr-run-right-away.js'
   - 'tests/test-ocr-auto-process.js'
   - 'tests/test-rescan-*.js'
+  - 'tests/test-document-processing-service.js'
+  - 'tests/test-ocr-queue-*.js'
 ---
 
 # Document processing
@@ -29,7 +31,7 @@ paths:
 - `claim()` before the first check, `release()` in the `finally` after the write-back and the status.
   A caller that cannot claim leaves the document alone; the next scan finds it again.
 - Writing the result back stays with the callers (`documentProcessingService.js`, then
-  `paperlessService.updateDocument()`); "complete" is set only after that (see E27).
+  `paperlessService.updateDocument()`), see E27.
 - The external API is asked once per run: pass `getExternalApiData` from `externalApiDataForRun()`
   rather than fetching per document.
 - An unreachable AI provider records nothing (`aiAvailability.isUnavailableError`): the caller stops
@@ -42,6 +44,10 @@ ignored list (per profile) → failed list → editable? → fetch → skip rule
 (see E30) → `MIN_CONTENT_LENGTH` → retry limit (see E28) → analysis. The order is load-bearing: each
 step exists so the later, paid steps never run. Keep a new step where it is cheapest.
 
+- Skip rules (`skipRuleService.js`): `MAX_PAGE_COUNT`, `IGNORE_TITLE_PATTERNS` and the text
+  fingerprint of ignored documents.
+- `OCR_BEFORE_AI` is `off` | `tagged` | `all` (`ocrBeforeAi.js`); `applyOcrBeforeAi` in
+  `CALLER_PROFILES` decides which callers use it.
 - `retryTracker` is process-wide and counts only for profiles with `trackRetries`; the limit records
   the document on the failed list, so the next run does not start a fresh count.
 - `ocrBeforeAiStep()` reads `ocr_queue_history` (`wasEverQueuedForOcr()`), not the queue: a queue

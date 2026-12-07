@@ -8,6 +8,9 @@ paths:
   - 'services/bootIdentity.js'
   - 'services/restartService.js'
   - 'public/js/settings.js'
+  - 'routes/settings.js'
+  - 'tests/test-env-export.js'
+  - 'tests/fixtures/settings-golden.json'
   - 'tests/test-settings-catalog.js'
   - 'tests/test-settings-save-*.js'
   - 'tests/test-injected-env-priority.js'
@@ -31,11 +34,11 @@ paths:
   `DOCKERFILE_BAKED_KEYS` (`NODE_ENV`, `LOG_LEVEL`, `ANONYMIZED_TELEMETRY`,
   `PAPERLESS_AI_COMMIT_SHA`). A new value baked into the image goes into that set, or it locks its
   field for everyone.
-- Settings writes go through `setupService`, which filters protected keys and keeps their stored
-  copies (`environmentCopies()`). The stored settings have a few other writers (the JWT secret
+- Settings writes go through `setupService` (see E9; `environmentCopies()` keeps the stored copies). The stored settings have a few other writers (the JWT secret
   in `server.js`, `startupMigrations.js`, the `.env` migration in `config/config.js`); check them
   when you change what a write keeps.
-- How the page shows a pinned field: see E10. "Take over" (`storeEnvironmentValues()`, see E11)
+- How the page shows a pinned field: see E10. "Take over" (`POST /api/settings/environment/take-over`,
+  `storeEnvironmentValues()`, see E11)
   and its undo `removeEnvironmentValues()` are the only writes of a protected key.
 - `services/environmentOverview.js` lists what the environment decides: protected keys,
   set-but-removed keys (`REMOVED_SETTINGS` in the catalogue) and values a migration could not
@@ -56,11 +59,10 @@ paths:
 
 ## Restarts
 
-- Only keys read once at boot restart the server (see E8): the catalogue entries with
-  `restart: true`, read through `config/restartRequiredKeys.js`. Making a boot-time consumer read
+- Restart keys (see E8) are the catalogue entries with `restart: true`, read through `config/restartRequiredKeys.js`. Making a boot-time consumer read
   live means setting its entry to `restart: false` in the same change.
-- `POST /settings` answers `{ restart, restartKeys }` and restarts only when one of them changed,
-  through `restartService.requestRestart()`, never `process.exit()`. The page shows its restart note
+- `POST /settings` answers `{ restart, restartKeys }`; a restart goes through
+  `restartService.requestRestart()`, never `process.exit()`. The page shows its restart note
   from the same list (`data-restart-keys` on `#setupForm`, `data-env-key` on each field).
 - `GET /health` carries the per-process `bootId` (`services/bootIdentity.js`); the restart overlay
   reloads only when it sees a new one.

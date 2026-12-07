@@ -335,10 +335,9 @@
     max-width: 100%;
   }
 
-  /* A section is a ruled block of the topic card (see E14)
-     (<section class="zr-settings-section">): its title, a button for the
-     whole section beside it, one line on what it holds, then its rows. A
-     section after another one is ruled off by a line from card edge to
+  /* A section (<section class="zr-settings-section">, see E14): its title,
+     a button for the whole section beside it, one line on what it holds,
+     then its rows. A section after another one is ruled off by a line from card edge to
      card edge, and its title starts a step lower than a row does, so a
      section never reads as one more row. The blocks of a topic are always
      siblings, also inside the wrapper a topic module puts around them
