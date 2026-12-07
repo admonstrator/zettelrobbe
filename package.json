@@ -73,7 +73,7 @@
     "express-rate-limit": "^8.7.5",
     "jsonwebtoken": "^9.0.3",
     "node-cron": "^4.6.0",
-    "openai": "^7.63.0",
+    "openai": "^7.65.0",
     "openid-client": "^6.9.1",
     "qrcode": "^1.5.4",
     "swagger-jsdoc": "^6.3.0",
