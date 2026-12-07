@@ -1,5 +1,5 @@
 /**
- * Test: one page rhythm on every page
+ * Test: one page rhythm on every page (see E18)
  *
  * Every page of the app is made of white cards (.zr-module and its kin) on
  * the grey page. They used to sit at whatever distance the page happened to

@@ -10,7 +10,7 @@
  *   connection fields from PROVIDERS in services/aiProviderRules.js, and no
  *   advanced option outside a disclosure.
  * - Every advanced option from AI_OPTIONS is rendered inside a closed
- *   disclosure, with its label, its help as the hint and its default as the
+ *   disclosure (see E17), with its label, its help as the hint and its default as the
  *   placeholder, and carries the providers it applies to in data-providers.
  *   An option that does not apply to the selected provider is rendered
  *   hidden; public/js/settings.js toggles the same attribute on a switch.

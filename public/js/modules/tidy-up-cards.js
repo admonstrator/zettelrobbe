@@ -99,7 +99,7 @@ function meta(s) {
   return `${thing(s.entityKind)} · ${number(n)} ${plural(n, 'document', 'documents')}`;
 }
 
-/** The Details disclosure: the only place with rule names and a percentage. */
+/** The Details disclosure (see E24). */
 function details(s, open) {
   const d = s.details || {};
   const rules = Array.isArray(d.rules) ? d.rules : [];

@@ -4,7 +4,7 @@
  * Everything page-specific is a module: an ES module under /js/modules/<name>.js
  * exporting `default (el, ctx) => void | { destroy() }`. The kernel scans the DOM
  * for [data-module] and imports only what the current page actually contains, so
- * a page costs its own modules and nothing else.
+ * a page costs its own modules and nothing else (see E20).
  *
  * The shell behaviour below (theme, drawer, rail, active nav) is the only code
  * that runs unconditionally.

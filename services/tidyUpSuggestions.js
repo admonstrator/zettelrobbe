@@ -104,7 +104,7 @@ const HARD_REASONS = Object.freeze([
  */
 
 /**
- * How sure the page is about a duplicate group.
+ * How sure the page is about a duplicate group (see E23).
  *
  * - The model said `different`: unsure, whatever the spelling said; the page
  *   shows the evidence and lets the person decide.
