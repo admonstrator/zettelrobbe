@@ -1,3 +1,4 @@
+// Keys the operator injects win over stored values; see E9.
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');

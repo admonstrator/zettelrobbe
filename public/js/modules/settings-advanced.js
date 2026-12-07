@@ -4,7 +4,7 @@
  * Every such disclosure carries data-module="settings-advanced". They are one
  * switch of mind, not one per section: opening one opens all of them, and the
  * choice is remembered per browser under STORAGE_KEY ('1' open, '0' closed).
- * The page renders them closed; a remembered '1' opens them on load.
+ * The page renders them closed (see E17); a remembered '1' opens them on load.
  *
  * Only a person's own click on a summary changes the remembered choice. The
  * settings search and the browser's form validation open a disclosure to show

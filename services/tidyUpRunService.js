@@ -14,7 +14,7 @@
  * (services/tidyUpWording.js) — and the bookkeeping of decisions: which
  * suggestion was carried out, which batch undoes it.
  *
- * The run lives in memory. The job service keeps a finished job for ten
+ * The run lives in memory (see E26). The job service keeps a finished job for ten
  * minutes; this service keeps the last run (with its suggestions and undo
  * batches) until the next one starts or the process restarts.
  *
@@ -1356,7 +1356,7 @@ class TidyUpRunService {
   /* --- deciding ------------------------------------------------------------ */
 
   /**
-   * Accepts, declines or postpones suggestions of the current run.
+   * Accepts, declines or postpones suggestions of the current run (see E22).
    *
    * @param {{ids: string[], decision: string, edits?: object}} body
    * @param {object|null} user  req.user

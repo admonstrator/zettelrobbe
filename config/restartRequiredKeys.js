@@ -6,9 +6,7 @@
  * the listening port, the proxy and cookie flags the Express app was built
  * with, the rate limiter, the cron schedules, the Paperless-ngx client.
  *
- * Every other key is read live — config getters and services look at
- * process.env when they need the value — so saving it applies at once and
- * the settings page does not restart the server for it. The settings route
+ * Every other key is read live (see E8). The settings route
  * decides from this list whether a save ends in a restart, and the settings
  * form shows its restart note from the same list; neither has a list of its
  * own.

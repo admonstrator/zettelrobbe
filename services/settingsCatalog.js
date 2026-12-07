@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * The one list of settings keys.
+ * The one list of settings keys (see E12).
  *
  * Every environment key the settings page shows, the settings save writes,
  * the setup wizard prefills or the .env export lists has exactly one entry

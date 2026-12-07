@@ -213,12 +213,9 @@ class SetupService {
    * among `storedValues` that are present in the environment the process
    * started with.
    *
-   * Every write keeps them as they are. A save never writes a key the
-   * environment sets, and it does not delete the stored copy of one either:
-   * the copy is what applies once the line is gone from docker-compose, and
-   * "Take over" on the settings page (storeEnvironmentValues) writes it for
-   * exactly that. Keys outside the catalogue (a removed setting, JWT_SECRET)
-   * are not kept, as before.
+   * Every write keeps them as they are (see E9); "Take over" on the settings
+   * page (storeEnvironmentValues) writes them. Keys outside the catalogue (a
+   * removed setting, JWT_SECRET) are not kept, as before.
    *
    * @param {Record<string, unknown>} storedValues
    * @returns {Record<string, string>}
@@ -251,9 +248,9 @@ class SetupService {
    * Stores values of settings the environment sets, so that their lines can
    * be deleted from docker-compose: once the environment no longer sets a
    * key, its stored value applies from the next start on. The value in
-   * effect does not change, here or in process.env, and the environment
-   * keeps winning while its line is there. A key the environment does not
-   * set is not written by this method; the settings save is for those.
+   * effect does not change, here or in process.env (see E11). A key the
+   * environment does not set is not written by this method; the settings save
+   * is for those.
    *
    * @param {Record<string, string>} values already normalised by the caller
    * @returns {Promise<string[]>} the keys written

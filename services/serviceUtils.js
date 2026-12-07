@@ -917,7 +917,7 @@ function assertCompletionNotTruncated(response, provider, remedy, extra) {
 }
 
 /**
- * Decide whether an AI error should trigger OCR queue fallback.
+ * Decide whether an AI error should trigger OCR queue fallback (see E34).
  *
  * @param {string} errorMessage - Error message returned by AI analysis
  * @returns {boolean}

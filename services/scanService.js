@@ -166,7 +166,7 @@ class ScanService {
     }
 
     // The OCR cron already stands down while a scan runs; this is the other
-    // direction. Both paths analyse the same documents through the same AI
+    // direction (see E31). Both paths analyse the same documents through the same AI
     // backend, and a scan that overlaps an OCR run is what let a document be
     // OCR'd twice within minutes (issue #322).
     if (ocrAutoProcessService.running) {
