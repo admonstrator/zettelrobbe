@@ -7,10 +7,9 @@
  * provider-specific: endpoints and capabilities come from the provider's
  * discovery document.
  *
- * Zettelrobbe has exactly one account, the administrator created by the setup
- * wizard. SSO therefore does not provision or manage users: an identity whose
- * e-mail address equals OIDC_ADMIN_EMAIL signs in as that account, every
- * other identity is refused. Who may reach the application at all is decided
+ * There is one account (see E7), so SSO does not provision or manage users:
+ * an identity whose e-mail address equals OIDC_ADMIN_EMAIL signs in as that
+ * account, every other identity is refused. Who may reach the application at all is decided
  * at the identity provider.
  *
  * The protocol work is delegated to openid-client, which validates the ID

@@ -2,7 +2,7 @@
 
 /**
  * Contract test for services/aiProviderRules.js and
- * config/restartRequiredKeys.js: the shape every consumer relies on.
+ * config/restartRequiredKeys.js: the shape every consumer relies on (see E35).
  */
 const assert = require('assert');
 const rules = require('../services/aiProviderRules');

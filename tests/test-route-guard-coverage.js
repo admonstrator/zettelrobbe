@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Every route that is not public must carry its own guard.
+ * Every route that is not public must carry its own guard (see E4).
  *
  * routes/index.js has a router-wide guard (a pathless router.use) that keeps
  * anonymous callers out of everything that is not public. That guard is one

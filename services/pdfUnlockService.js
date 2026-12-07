@@ -4,7 +4,7 @@
 /**
  * Unlocking password-protected PDFs that OCR could not read.
  *
- * Zettelrobbe never decrypts a file itself. It finds the password that opens
+ * Zettelrobbe never decrypts a file itself (see E33). It finds the password that opens
  * the PDF (pdfPasswordService, locally, so a wrong guess costs Paperless-ngx
  * nothing) and hands only that one to Paperless-ngx, which decrypts the file
  * and stores it as a new version of the same document (3.0 and later). The

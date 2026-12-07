@@ -1,5 +1,5 @@
 /**
- * Test: unlocking a password-protected PDF through Paperless-ngx
+ * Test: unlocking a password-protected PDF through Paperless-ngx (see E33)
  *
  * pdfUnlockService checks passwords locally and hands only the one that opens
  * the file to Paperless-ngx, which stores the unlocked file as a new version.
