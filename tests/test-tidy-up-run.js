@@ -19,7 +19,7 @@
  *  4. a stop keeps what the comparison found
  *  5. a request that answers nothing usable does not fail the run: its
  *     pairs need a look and a notice says so
- *  6. accepting carries it out (merge, split with an edit, delete), one
+ *  6. (see E22) accepting carries it out (merge, split with an edit, delete), one
  *     batch undoes it all and the suggestions are open again
  *  7. declining a merge keeps the pair out of the next run; later hides it
  *  8. a second writer is refused with 409

@@ -471,8 +471,8 @@ function rejectedTitle(who, status) {
 }
 
 /**
- * The notice for a failure kind (services/modelFailure.js). Every notice
- * answers the three questions; the technical line travels separately.
+ * The notice for a failure kind (services/modelFailure.js), see E25. The
+ * technical line travels separately.
  *
  * Titles are headlines (no full stop); every sentence of a body ends with
  * one. Every context key is optional.

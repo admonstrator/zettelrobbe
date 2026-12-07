@@ -25,7 +25,7 @@
 
   /* --- the page: a scrolling region over a docked save bar --------------- */
 
-  /* The settings page does not scroll the window. Under the top bar, the
+  /* See E13. Under the top bar, the
      area right of the rail is a column of two rows: the region that scrolls
      (.zr-settings-scroll) and, while a change is not saved, the save bar
      (.zr-actionbar, js/modules/settings-form.js). The region ends where the
@@ -335,7 +335,7 @@
     max-width: 100%;
   }
 
-  /* A section is a block of the topic card, not a card in it
+  /* A section is a ruled block of the topic card (see E14)
      (<section class="zr-settings-section">): its title, a button for the
      whole section beside it, one line on what it holds, then its rows. A
      section after another one is ruled off by a line from card edge to

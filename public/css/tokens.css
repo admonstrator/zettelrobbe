@@ -1,7 +1,7 @@
 /* ==========================================================================
    Zettelrobbe UI framework — design tokens.
 
-   The layer order below is the cascade contract for the whole framework: a
+   The layer order below is the cascade contract (see E21): a
    later layer beats an earlier one no matter how specific the earlier selector
    is, so a component can override a base primitive without doubling its
    selector, and a state utility wins over any component. 'pages' carries the
@@ -63,7 +63,7 @@
     --zr-8: 32px;
     --zr-10: 40px;
 
-    /* The rhythm every page keeps. A page starts --zr-page-pad below the top
+    /* The rhythm every page keeps (see E18). A page starts --zr-page-pad below the top
        bar and right of the rail; two cards stand --zr-card-gap apart, side by
        side or one above the other, and so do a lead line, a toolbar or an
        alert and the card under it. A phone narrows both together. */
