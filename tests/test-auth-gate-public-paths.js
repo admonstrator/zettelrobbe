@@ -5,7 +5,7 @@
  * session. It used to match them as plain prefixes, so any path that merely
  * started with "/login", "/setup" or "/health" (a future "/login-history",
  * "/setup-export", "/healthz") would have been public without anyone
- * deciding so. isPublicPath() matches whole path segments instead.
+ * deciding so. isPublicPath() matches whole path segments instead (see E37).
  *
  *   1. every path that is public today still is
  *   2. look-alike paths are not

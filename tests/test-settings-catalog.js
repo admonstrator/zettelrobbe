@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * services/settingsCatalog.js is the one list of settings keys. Every other
+ * services/settingsCatalog.js is the one list of settings keys (see E12). Every other
  * list of keys either derives from it or is checked against it here:
  *
  *   - config/restartRequiredKeys.js derives from it

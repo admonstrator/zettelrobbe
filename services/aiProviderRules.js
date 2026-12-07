@@ -8,9 +8,8 @@
  *
  * - The provider services read `resolveRules(provider, model)` to learn
  *   what a request may carry — a temperature, a reasoning effort, a thinking
- *   switch, a JSON schema — and under which name the completion cap travels.
- *   The rules used to live in five service files, each with its own idea of
- *   them; a model-family regexp here replaces a `switch` there.
+ *   switch, a JSON schema — and under which name the completion cap travels
+ *   (see E35).
  *
  * - The settings page reads `AI_OPTIONS` to render the AI sections: which
  *   options are part of the basic view, which are tucked behind "Advanced",

@@ -47,7 +47,7 @@ const POLICIES = Object.freeze({
 });
 
 /**
- * Routes that don't require authentication. /auth/oidc is served by
+ * Routes that don't require authentication (see E37). /auth/oidc is served by
  * routes/oidc.js, mounted ahead of this router; it is listed so the sign-in
  * callback stays reachable whatever the mount order.
  *
@@ -101,7 +101,7 @@ function isLocalRequest(req) {
 
 /**
  * SECURITY GUARD: Blocks remote access to setup endpoints while the
- * initial setup is still pending (CWE-306 / GHSA-v4jq-65q5-wgjp).
+ * initial setup is still pending (see E36; CWE-306 / GHSA-v4jq-65q5-wgjp).
  *
  * Rules (evaluated in order):
  *  1. Non-setup paths pass through unconditionally.

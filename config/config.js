@@ -91,8 +91,9 @@ const startupLog = (currentLevel, level, ...args) => {
   console.info(...args);
 };
 
-// A key is "protected" (operator-injected via docker-compose environment:) when
-// it was present in process.env at startup AND is not a Dockerfile image default.
+// A key is "protected" (operator-injected via docker-compose environment:)
+// when it was present in process.env at startup AND is not a Dockerfile image
+// default; see E9.
 const isProtectedRuntimeEnvKey = (key) => {
   const k = String(key || '').trim();
   if (DOCKERFILE_BAKED_KEYS.has(k)) return false;

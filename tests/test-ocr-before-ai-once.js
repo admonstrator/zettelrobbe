@@ -1,7 +1,8 @@
 'use strict';
 
 /**
- * OCR before the first AI analysis sends a document through OCR at most once,
+ * OCR before the first AI analysis sends a document through OCR at most once
+ * (see E30),
  * and the analysis afterwards reads the new text exactly once.
  *
  * The OCR queue cannot remember this on its own: a row is deleted when its

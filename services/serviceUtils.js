@@ -922,6 +922,7 @@ function assertCompletionNotTruncated(response, provider, remedy, extra) {
  * @param {string} errorMessage - Error message returned by AI analysis
  * @returns {boolean}
  */
+// OCR as the fallback for an AI failure on a document with little text; see E34.
 function shouldQueueForOcrOnAiError(errorMessage) {
   if (typeof errorMessage !== 'string' || !errorMessage.trim()) {
     return false;

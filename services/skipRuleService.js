@@ -81,7 +81,7 @@ function suggestPageLimit(pageCount) {
  * processing: too many pages, a title on the skip list, or the same text as a
  * document already on the ignored list. A match puts the document on the
  * ignored list with the rule as its reason, so it is visible and reversible.
- * A document taken off that list by hand is exempt from the rules.
+ * A document taken off that list by hand is exempt from the rules (see E29).
  */
 class SkipRuleService {
   /**

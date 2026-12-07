@@ -16,7 +16,7 @@
 //
 // One drain at a time. A run that queues documents while a drain or a scan is
 // going on is noted (waitingTrigger), and the drain starts once both are over:
-// OCR never competes with a scan for the same AI backend.
+// OCR never competes with a scan for the same AI backend (see E31).
 
 const cron = require('node-cron');
 const config = require('../config/config');
@@ -114,7 +114,7 @@ class OcrAutoProcessService {
    * Whether a run that queued documents has the queue read as soon as it
    * ends (OCR_RUN_RIGHT_AWAY). Independent of the cron switch above, and like
    * it, nothing while OCR itself is off. Nothing either with
-   * DISABLE_AUTOMATIC_PROCESSING=yes, for which server.js arms neither the
+   * DISABLE_AUTOMATIC_PROCESSING=yes (see E32), for which server.js arms neither the
    * scan nor the OCR cron: a drain writes results back to Paperless-ngx,
    * which is what that switch stops. Read on every call, so a saved change
    * applies to the next run.

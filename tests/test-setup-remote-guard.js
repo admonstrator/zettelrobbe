@@ -1,5 +1,5 @@
 /**
- * Test: the remote-access guard of the setup wizard (GHSA-v4jq-65q5-wgjp)
+ * Test: the remote-access guard of the setup wizard (see E36; GHSA-v4jq-65q5-wgjp)
  *
  * Runs the real isLocalRequest() and remoteSetupGuard() of
  * middleware/authGate.js against mock request/response/next objects, with a
