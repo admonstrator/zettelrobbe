@@ -5748,13 +5748,16 @@
     "/api/webhook/document": {
       "post": {
         "summary": "Webhook for document updates",
-        "description": "Processes incoming webhook notifications from Paperless-ngx about document\nchanges, additions, or deletions. The webhook allows Zettelrobbe to respond\nto document changes in real-time.\n\nWhen a new document is added or updated in Paperless-ngx, this endpoint can\ntrigger automatic AI processing for metadata extraction.\n",
+        "description": "Called by a Paperless-ngx workflow when a document was added or\nchanged. The request carries the document URL, not an event. The\ndocument ID is read from the part `/documents/<id>/` of that URL, the\ndocument is fetched from Paperless-ngx and put into the analysis queue\nwith the skip rules applied.\n\nThe request is answered only after the queue has been processed, so\nthe call can take as long as the analysis. An optional `prompt`\nreplaces the configured system prompt for this run.\n\nFailures to read the URL or to fetch the document are answered with\nstatus 200 and a plain-text message, not with an error status.\n",
         "tags": [
           "Documents",
           "API",
           "System"
         ],
         "security": [
+          {
+            "BearerAuth": []
+          },
           {
             "ApiKeyAuth": []
           }
@@ -5766,34 +5769,17 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "event_type",
-                  "document_id"
+                  "url"
                 ],
                 "properties": {
-                  "event_type": {
+                  "url": {
                     "type": "string",
-                    "description": "Type of event that occurred",
-                    "enum": [
-                      "added",
-                      "updated",
-                      "deleted"
-                    ],
-                    "example": "added"
+                    "description": "URL of the document in Paperless-ngx. It must contain `/documents/<id>/`.",
+                    "example": "https://paperless.example.com/documents/123/"
                   },
-                  "document_id": {
-                    "type": "integer",
-                    "description": "ID of the affected document",
-                    "example": 123
-                  },
-                  "document_info": {
-                    "type": "object",
-                    "description": "Additional information about the document (optional)",
-                    "properties": {
-                      "title": {
-                        "type": "string",
-                        "example": "Invoice"
-                      }
-                    }
+                  "prompt": {
+                    "type": "string",
+                    "description": "Optional system prompt used instead of the configured one for this run"
                   }
                 }
               }
@@ -5802,72 +5788,63 @@
         },
         "responses": {
           "200": {
-            "description": "Webhook processed successfully",
+            "description": "The call failed. The body is plain text, either `Invalid document URL format` (no `/documents/<id>/` in\nthe URL, or the document could not be fetched) or\n`Internal server error`.\n",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "example": "Invalid document URL format"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The document was accepted and the queue was processed",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
                     "message": {
                       "type": "string",
-                      "example": "Document event processed"
+                      "example": "Document accepted for processing"
                     },
-                    "processing_queued": {
-                      "type": "boolean",
-                      "description": "Whether AI processing was queued for this document",
-                      "example": true
+                    "documentId": {
+                      "type": "integer",
+                      "description": "Document ID taken from the URL",
+                      "example": 123
+                    },
+                    "queuePosition": {
+                      "type": "integer",
+                      "description": "Number of documents left in the queue after processing",
+                      "example": 0
                     }
                   }
                 }
               }
             }
+          },
+          "302": {
+            "description": "Neither a valid API key nor a valid session was sent; redirects to `/login`"
           },
           "400": {
-            "description": "Invalid webhook payload",
+            "description": "The body has no `url`",
             "content": {
-              "application/json": {
+              "text/plain": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": false
-                    },
-                    "error": {
-                      "type": "string",
-                      "example": "Missing required fields: event_type, document_id"
-                    }
-                  }
+                  "type": "string",
+                  "example": "Missing document URL"
                 }
               }
             }
           },
-          "401": {
-            "description": "Unauthorized - invalid or missing API key",
+          "404": {
+            "description": "Paperless-ngx has no document with the ID taken from the URL",
             "content": {
-              "application/json": {
+              "text/plain": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string",
-                      "example": "Unauthorized: Invalid API key"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Server error processing webhook",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "type": "string",
+                  "example": "Document with ID 123 not found"
                 }
               }
             }
