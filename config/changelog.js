@@ -284,6 +284,11 @@ const RELEASES = [
       'Fix: The log line of an external API request no longer shows a user name, password or query string from the address',
       'Improvement: Plainer English in the setup wizard, the settings hints, and the messages and error texts of every page',
       'Fix: Hints that pointed to "OCR Fallback → PDF Passwords" or "AI Analysis After OCR" name the settings as the page shows them, and "Rescan selected" no longer claims to start a scan',
+      'Fix: While the AI provider cannot be reached, for example an Ollama that is still starting, no document goes to the failed list. The scan stops, Zettelrobbe checks again after 30 seconds, 1 and 2 minutes and then every 5 minutes, and carries on once the provider answers. Documents that went to the failed list only for this reason come back on their own',
+      'Fix: Tidy up never deletes a tag that has sub-tags, because Paperless-ngx 3.5 and later would delete every tag below it too. Undo puts a removed tag back below its old parent',
+      'Fix: When Paperless-ngx 3.5 or later refuses the host name Zettelrobbe uses, the setup wizard, the settings page, the log and the dashboard say so and name the host to add to PAPERLESS_ALLOWED_HOSTS',
+      'Fix: With Paperless-ngx 3.5 or later a Tidy up merge finishes on the first try, and unlocking a PDF waits until Paperless-ngx has removed the password and says when it could not',
+      'Security: The container image requires Node.js 26.13.1, and updated dependencies clear the open npm audit findings',
     ],
   },
 ];
