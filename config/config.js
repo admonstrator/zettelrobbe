@@ -705,6 +705,7 @@ defineLive(module.exports, {
     parseTokenCount(process.env.RESPONSE_TOKENS, 1000, 'RESPONSE_TOKENS'),
   // Minimum extracted-text length before a document is sent to AI analysis.
   // Documents below this are skipped or routed to OCR fallback. Default 10.
+  // see E34
   minContentLength: () => envInt('MIN_CONTENT_LENGTH', '10'),
   aiTemperatureAnalysis: () =>
     parseTemperature(
@@ -812,6 +813,7 @@ defineLive(module.exports, {
   customFields: () => env('CUSTOM_FIELDS'),
   aiProvider: () => env('AI_PROVIDER', 'openai'),
   // Read when the scheduler is armed at boot; SCAN_INTERVAL is a restart key.
+  // The default interval: see E41.
   scanInterval: () => env('SCAN_INTERVAL', '*/30 * * * *'),
   // Reconciliation: periodic cleanup of stale documents deleted in Paperless-ngx
   reconciliationInterval: () => env('RECONCILIATION_INTERVAL', '0 * * * *'),

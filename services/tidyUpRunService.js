@@ -382,7 +382,7 @@ class TidyUpRunService {
    * @param {object} body  a TidyUpRunRequest
    * @returns {object} the run (see toJSON())
    * @throws {TidyUpError} 400 on a bad request, 501 for an action that is not
-   *   wired up, 409 while any job runs (`error.run` is the running run)
+   *   wired up, 409 while any job runs (`error.run` is the running run, see E40)
    */
   start(body = {}) {
     const requested = this.readOptions(body);
@@ -1001,7 +1001,7 @@ class TidyUpRunService {
     return snapshot;
   }
 
-  /** Refuses a second writer: this service's own, or another request's. */
+  /** Refuses a second writer: this service's own, or another request's (see E40). */
   _refuseWhileWriting() {
     if (this.activity) {
       const error = new TidyUpError(
