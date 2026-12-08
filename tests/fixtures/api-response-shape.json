@@ -1,0 +1,109 @@
+{
+  "dashboard.js": ["...", "cachedAt"],
+  "history.js": [
+    "document_id",
+    "draw",
+    "history",
+    "link",
+    "metrics",
+    "notFound",
+    "original",
+    "queued",
+    "recordsFiltered",
+    "recordsTotal",
+    "tags",
+    "waitingForOcr"
+  ],
+  "maintenance.js": [
+    "freedBytes",
+    "freedSizeHuman",
+    "remaining",
+    "removedFiles"
+  ],
+  "manual.js": [
+    "added",
+    "archiveSerialNumber",
+    "content",
+    "correspondent",
+    "created",
+    "documentType",
+    "errors",
+    "hasArchive",
+    "id",
+    "locked",
+    "mimeType",
+    "originalFileName",
+    "pageCount",
+    "paperlessLink",
+    "status",
+    "tags",
+    "title",
+    "unlocking"
+  ],
+  "ocr.js": [
+    "added",
+    "documentId",
+    "hasOcrText",
+    "missing",
+    "ocrText",
+    "paperlessUrl",
+    "reason",
+    "recordsFiltered",
+    "recordsTotal",
+    "skipped",
+    "stats",
+    "status",
+    "title"
+  ],
+  "queues.js": [
+    "$",
+    "added",
+    "count",
+    "paperlessUrl",
+    "recordsFiltered",
+    "recordsTotal",
+    "skipped"
+  ],
+  "scan.js": ["...", "activity", "isScanning", "running", "stopRequested"],
+  "settings.js": [
+    "apiKey",
+    "configured",
+    "hadOverrides",
+    "newKey",
+    "publicUrl",
+    "restart",
+    "restartKeys",
+    "source"
+  ],
+  "settingsConnections.js": ["presets"],
+  "settingsMfa.js": [
+    "enabled",
+    "expiresInSeconds",
+    "otpauthUri",
+    "qrDataUrl",
+    "secret",
+    "username"
+  ],
+  "setupWizard.js": [
+    "challengeId",
+    "envPreview",
+    "expiresInSeconds",
+    "metadata",
+    "otpauthUri",
+    "presets",
+    "qrDataUrl",
+    "redirectTo",
+    "restart",
+    "secret",
+    "tagNames"
+  ],
+  "system.js": [
+    "...",
+    "entries",
+    "previousVersion",
+    "show",
+    "status",
+    "updated",
+    "version"
+  ]
+}

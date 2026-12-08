@@ -207,6 +207,7 @@ const TESTS = {
   'harness-session': 'test-harness-session.js',
   'route-guard-coverage': 'test-route-guard-coverage.js',
   'route-table': 'test-route-table.js',
+  'api-response-shape': 'test-api-response-shape.js',
   'auth-gate-public-paths': 'test-auth-gate-public-paths.js',
   'mfa-service': 'test-mfa-service.js',
   'session-cookie': 'test-session-cookie.js',
@@ -442,7 +443,12 @@ const AREAS = {
     'anthropic-settings',
     'ocr-provider-anthropic',
   ],
-  routes: ['route-table', 'route-shadowing', 'manual-page-routes'],
+  routes: [
+    'route-table',
+    'route-shadowing',
+    'manual-page-routes',
+    'api-response-shape',
+  ],
   tooling: ['typecheck-config'],
   settings: [
     'settings-save-golden',

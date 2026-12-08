@@ -19,6 +19,7 @@
     "services/ocrTimeout.js",
     "scripts/route-proof.js",
     "tests/test-route-table.js",
+    "tests/test-api-response-shape.js",
     "middleware/authGate.js",
     "middleware/rateLimiters.js",
     "services/loginView.js",

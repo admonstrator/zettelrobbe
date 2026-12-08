@@ -4,7 +4,7 @@ One line per decision: what holds, and a sentence "Why:" where the reason is not
 and no history; a superseded decision is rewritten or deleted, the past lives in Git. Code points
 here with "see" and the number. Every fact has exactly this one home. Guardrails live in CLAUDE.md.
 
-<!-- zaehler: E38 -->
+<!-- zaehler: E41 -->
 
 ## project
 
@@ -30,9 +30,10 @@ here with "see" and the number. Every fact has exactly this one home. Guardrails
 
 ## look and layout
 
-- **E18** Every page has one rhythm: its content starts at the page padding and the distance between two cards comes only from the shared card gap. No page sets its own spacing between cards.
+- **E18** Every page has one rhythm: its content starts at the page padding and the distance between two cards comes only from the shared card gap: 16 px, 12 px on narrow screens. No page sets its own spacing between cards.
 - **E19** Icons come only from the one SVG sprite; there is no icon font.
-- **E20** A page loads only the behaviour modules it declares, one module per job. There is one toast for the whole app.
+- **E20** A page loads only the behaviour modules it declares, one module per job.
+- **E39** There is one toast for the whole app.
 - **E21** Every stylesheet rule sits in a cascade layer; an unlayered rule would outrank all of them.
 
 ## tidy up
@@ -42,20 +43,22 @@ here with "see" and the number. Every fact has exactly this one home. Guardrails
 - **E24** Percentages and rule names appear only inside a card's Details.
 - **E25** When the model fails, the page says what happened, what it means and what to do.
 - **E26** A run's suggestions live only until the next run; they are not stored.
+- **E40** Tidy up writes one change to Paperless-ngx at a time: while a change is written or a run is going, another is refused with a request to try again. Why: two writers on the same tags or correspondents would undo each other.
 
 ## processing
 
 - **E27** Scan, webhook and manual rescan protect a document the same way; each deliberate difference between them is named in one place. A document is analysed by one caller at a time and counts as complete only after the result is written back to Paperless-ngx.
-- **E28** A document that keeps failing gets a limited number of scan attempts and then goes to the failed list.
+- **E28** A document that keeps failing gets three scan attempts and then goes to the failed list.
 - **E29** Skip rules move a document to the ignored list before any OCR or AI call. They apply to the scan and the webhook, not to a manual rescan, and a document someone unignores is exempt from them.
 - **E30** OCR before AI happens at most once per document, ever, and never for a manual rescan.
 - **E31** OCR and a scan never call the model at the same time.
 - **E32** With automatic processing switched off, nothing reads the OCR queue on its own.
+- **E41** The automatic scan runs every 30 minutes unless configured otherwise.
 
 ## documents and OCR
 
 - **E33** Zettelrobbe never writes a decrypted file itself. A password-protected PDF stops before any provider call; Paperless-ngx removes the password and keeps the result as a new version of the same document.
-- **E34** A document with too little text goes to OCR before any AI call when OCR is on, and to the failed list when it is off. OCR also steps in when AI analysis fails on a document with little text.
+- **E34** A document with too little text (under 10 characters by default) goes to OCR before any AI call when OCR is on, and to the failed list when it is off. OCR also steps in when AI analysis fails on a document with little text.
 
 ## AI providers
 
