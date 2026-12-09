@@ -19,8 +19,19 @@ RUN MIN_NODE_VERSION="${MIN_NODE_VERSION}" node -e "const parse=(v)=>v.split('.'
 # Install system dependencies: poppler-utils (pdftoppm/pdfinfo) for multi-page
 # PDF OCR rendering, plus python3, make and g++ as build tools for native
 # modules. better-sqlite3 no longer needs them since v13 (prebuilt binaries).
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
+#
+# APT_MIRROR replaces deb.debian.org when set, for a network where its CDN
+# breaks downloads off (a "Hash Sum mismatch"), e.g.
+#   APT_MIRROR=http://mirror.init7.net ./build.sh
+# Plain http: the slim image has no CA certificates yet; apt checks every file
+# against the signed index anyway. The mirror must serve /debian and
+# /debian-security. Retries cover a single dropped transfer.
+ARG APT_MIRROR=""
+RUN if [ -n "${APT_MIRROR}" ]; then \
+      sed -i "s|http://deb.debian.org|${APT_MIRROR%/}|g" /etc/apt/sources.list.d/debian.sources; \
+    fi && \
+    apt-get -o Acquire::Retries=3 update && \
+    apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
     curl \
     python3 \
     make \
