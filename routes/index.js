@@ -39,6 +39,7 @@ router.use(require('./settingsConnections')); // settings connection tests
 router.use(require('./manual')); // manual processing
 router.use(require('./dashboard')); // dashboard
 router.use(require('./settingsMfa')); // settings MFA
+router.use(require('./passkeys')); // passkey sign-in and settings
 router.use(require('./system')); // health, about, updates
 router.use(require('./ocr')); // OCR queue
 router.use(require('./queues')); // failed and ignored queues

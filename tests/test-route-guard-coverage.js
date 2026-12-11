@@ -68,6 +68,8 @@ const PUBLIC_PREFIXES = [
   '/setup',
   '/api/setup',
   '/auth/oidc',
+  // Passkey sign-in (see E42): runs before a session exists.
+  '/auth/passkey',
 ];
 
 /**

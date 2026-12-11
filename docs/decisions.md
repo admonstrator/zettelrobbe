@@ -4,7 +4,7 @@ One line per decision: what holds, and a sentence "Why:" where the reason is not
 and no history; a superseded decision is rewritten or deleted, the past lives in Git. Code points
 here with "see" and the number. Every fact has exactly this one home. Guardrails live in CLAUDE.md.
 
-<!-- zaehler: E41 -->
+<!-- zaehler: E43 -->
 
 ## project
 
@@ -68,6 +68,8 @@ here with "see" and the number. Every fact has exactly this one home. Guardrails
 
 - **E36** While setup is open, it can only be done from localhost.
 - **E37** The routes that need no sign-in are a fixed list, matched on whole path segments.
+- **E42** Passkeys sign in to the one account without password and without the authenticator code; password sign-in stays available beside them. Adding a passkey asks for the current password.
+- **E43** With Cloudflare Access switched on, a request carrying a valid Access token (team domain, audience, signature, expiry) is signed in to the one account and skips the authenticator code. Who gets in is decided only by the Access policy in Cloudflare. Without a token the normal sign-in stays as a fallback.
 
 ## API
 

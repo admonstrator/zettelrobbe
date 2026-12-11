@@ -49,7 +49,8 @@ const POLICIES = Object.freeze({
 /**
  * Routes that don't require authentication (see E37). /auth/oidc is served by
  * routes/oidc.js, mounted ahead of this router; it is listed so the sign-in
- * callback stays reachable whatever the mount order.
+ * callback stays reachable whatever the mount order. /auth/passkey is the
+ * passkey sign-in (see E42): it starts and finishes before a session exists.
  *
  * Each entry covers itself and everything below it (see isPublicPath()).
  */
@@ -60,6 +61,7 @@ const PUBLIC_ROUTES = Object.freeze([
   '/setup',
   '/api/setup',
   '/auth/oidc',
+  '/auth/passkey',
 ]);
 
 /**

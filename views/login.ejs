@@ -117,6 +117,16 @@
                 </div>
             </form>
 
+            <% if (typeof passkeyAvailable !== 'undefined' && passkeyAvailable && !isMfaStep) { %>
+                <div class="zr-col login-sso" data-module="login-passkey">
+                    <div class="login-sso__divider zr-sm"><span>or</span></div>
+                    <button type="button" class="zr-btn zr-btn--lg zr-btn--block" data-passkey-button>
+                        <svg class="zr-icon zr-icon--sm" aria-hidden="true"><use href="/icons.svg#i-key"/></svg>
+                        <span data-passkey-label>Sign in with a passkey</span>
+                    </button>
+                </div>
+            <% } %>
+
             <% const ssoButton = typeof sso === 'object' && sso ? sso : { enabled: false }; %>
             <% if (ssoButton.enabled && !isMfaStep) { %>
                 <div class="zr-col login-sso" data-login-sso>
