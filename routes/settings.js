@@ -38,6 +38,7 @@ const { cacheClearLimiter } = require('../middleware/rateLimiters');
 const { isMfaEnabledForUser } = require('../services/mfaService');
 const restartService = require('../services/restartService');
 const oidcService = require('../services/oidcService');
+const cloudflareAccess = require('../services/cloudflareAccessService');
 const { parsePasswordList } = require('../services/pdfPasswordService');
 const { DEFAULT_OCR_PROMPTS } = require('../services/ocrPrompt');
 const {
@@ -559,6 +560,10 @@ router.get('/settings', isAuthenticated, async (req, res) => {
       enabled: oidcService.getSettings().enabled,
       errors: oidcService.getConfigErrors(),
     },
+    // Cloudflare Access (see E43): what the running configuration lacks.
+    cloudflareAccessErrors: cloudflareAccess.getConfigErrors(
+      cloudflareAccess.getSettings()
+    ),
     changelogReleases: changelog.releases,
     // No banner for the normal case: "already configured" was shown on every
     // visit to a configured instance, i.e. always, and said nothing.
@@ -1118,6 +1123,17 @@ router.get(
  *                 type: string
  *                 description: Login button text colour (OIDC_BUTTON_TEXT_COLOR)
  *                 example: "#ffffff"
+ *               cfAccessEnabled:
+ *                 type: string
+ *                 enum: [yes, no]
+ *                 description: Sign in through Cloudflare Access (CF_ACCESS_ENABLED); the password sign-in stays available
+ *               cfAccessTeamDomain:
+ *                 type: string
+ *                 description: Cloudflare Zero Trust team domain (CF_ACCESS_TEAM_DOMAIN); the team name alone is accepted and stored as <team>.cloudflareaccess.com
+ *                 example: myteam.cloudflareaccess.com
+ *               cfAccessAud:
+ *                 type: string
+ *                 description: Application Audience (AUD) tag of the Access application (CF_ACCESS_AUD)
  *     responses:
  *       200:
  *         description: |

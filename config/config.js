@@ -408,6 +408,17 @@ const getOidcConfig = () => ({
   buttonTextColor: String(process.env.OIDC_BUTTON_TEXT_COLOR || '').trim(),
 });
 
+/* Sign-in through Cloudflare Access (see E43). Read on every call like the
+   other auth getters. Off unless CF_ACCESS_ENABLED is set; the normal sign-in
+   keeps working either way. */
+const getCloudflareAccessConfig = () => ({
+  enabled: parseEnvBoolean(process.env.CF_ACCESS_ENABLED, 'no') === 'yes',
+  // The team domain, e.g. myteam.cloudflareaccess.com (or just "myteam").
+  teamDomain: String(process.env.CF_ACCESS_TEAM_DOMAIN || '').trim(),
+  // The Application Audience (AUD) tag of the Access application.
+  audience: String(process.env.CF_ACCESS_AUD || '').trim(),
+});
+
 /* Skip rules: documents that never reach OCR or AI. Read on every call so a
    change on the settings page applies to the next scan without a restart. */
 const getSkipRulesConfig = () => {
@@ -655,6 +666,7 @@ module.exports = {
   getTrustProxy,
   getCookieSecureMode,
   getOidcConfig,
+  getCloudflareAccessConfig,
   getSkipRulesConfig,
   isProtectedRuntimeEnvKey,
   getStartupEnvironment,

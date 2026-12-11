@@ -211,6 +211,8 @@ const TESTS = {
   'auth-gate-public-paths': 'test-auth-gate-public-paths.js',
   'mfa-service': 'test-mfa-service.js',
   'session-cookie': 'test-session-cookie.js',
+  passkeys: 'test-passkeys.js',
+  'cloudflare-access': 'test-cloudflare-access.js',
   'scan-control': 'test-scan-control.js',
   'settings-save-golden': 'test-settings-save-golden.js',
   'settings-catalog': 'test-settings-catalog.js',
@@ -253,6 +255,8 @@ const AREAS = {
     'settings-oidc',
     'mfa-service',
     'session-cookie',
+    'passkeys',
+    'cloudflare-access',
   ],
   ocr: [
     'ocr-fallback-ai-errors',

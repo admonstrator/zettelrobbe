@@ -236,6 +236,7 @@ test('the .env export groups keep their titles and never carry JWT_SECRET', () =
       'OCR fallback',
       'Server and security',
       'Single sign-on (OIDC)',
+      'Cloudflare Access',
       'Maintenance',
       'Interface',
     ]

@@ -5136,6 +5136,23 @@
                     "type": "string",
                     "description": "Login button text colour (OIDC_BUTTON_TEXT_COLOR)",
                     "example": "#ffffff"
+                  },
+                  "cfAccessEnabled": {
+                    "type": "string",
+                    "enum": [
+                      "yes",
+                      "no"
+                    ],
+                    "description": "Sign in through Cloudflare Access (CF_ACCESS_ENABLED); the password sign-in stays available"
+                  },
+                  "cfAccessTeamDomain": {
+                    "type": "string",
+                    "description": "Cloudflare Zero Trust team domain (CF_ACCESS_TEAM_DOMAIN); the team name alone is accepted and stored as <team>.cloudflareaccess.com",
+                    "example": "myteam.cloudflareaccess.com"
+                  },
+                  "cfAccessAud": {
+                    "type": "string",
+                    "description": "Application Audience (AUD) tag of the Access application (CF_ACCESS_AUD)"
                   }
                 }
               }
@@ -6436,6 +6453,373 @@
           },
           "404": {
             "description": "Document not found in Paperless-ngx"
+          }
+        }
+      }
+    },
+    "/auth/passkey/options": {
+      "post": {
+        "summary": "Start signing in with a passkey",
+        "description": "Returns WebAuthn request options (PublicKeyCredentialRequestOptionsJSON) for the\nbrowser and sets a short-lived cookie that ties the challenge to this browser.\nNo credentials are listed: the browser offers the passkeys it holds for this host.\nRequires the CSRF token like every other POST.\n",
+        "tags": [
+          "Authentication"
+        ],
+        "responses": {
+          "200": {
+            "description": "Request options for navigator.credentials.get()",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "PublicKeyCredentialRequestOptionsJSON"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No passkey is registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many sign-in attempts"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/auth/passkey/verify": {
+      "post": {
+        "summary": "Finish signing in with a passkey",
+        "description": "Verifies the browser's assertion (AuthenticationResponseJSON) against the challenge\nfrom /auth/passkey/options and the stored public key. On success the session cookie\nis set; a passkey replaces both the password and the authenticator code.\n",
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "AuthenticationResponseJSON from navigator.credentials.get()"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in; the session cookie is set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "redirect": {
+                          "type": "string",
+                          "example": "/dashboard"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The passkey was refused or the request expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many sign-in attempts"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/settings/passkeys": {
+      "get": {
+        "summary": "List the passkeys of the signed-in account",
+        "tags": [
+          "Settings"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The passkeys, without key material",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "lastUsedAt": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a signed-in session (an API key cannot manage passkeys)"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      },
+      "post": {
+        "summary": "Finish adding a passkey",
+        "description": "Verifies the browser's RegistrationResponseJSON against the challenge from\n/api/settings/passkeys/options and stores the passkey under the given name.\n",
+        "tags": [
+          "Settings"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "response"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Label shown in the list; at most 60 characters",
+                    "example": "MacBook"
+                  },
+                  "response": {
+                    "type": "object",
+                    "description": "RegistrationResponseJSON from navigator.credentials.create()"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Passkey added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The passkey could not be verified or the request expired"
+          },
+          "403": {
+            "description": "Not a signed-in session"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/settings/passkeys/options": {
+      "post": {
+        "summary": "Start adding a passkey to the signed-in account",
+        "description": "Checks the current password and returns WebAuthn creation options\n(PublicKeyCredentialCreationOptionsJSON). The challenge is tied to this browser\nby a short-lived cookie.\n",
+        "tags": [
+          "Settings"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "currentPassword"
+                ],
+                "properties": {
+                  "currentPassword": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Creation options for navigator.credentials.create()",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "PublicKeyCredentialCreationOptionsJSON"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Current password missing"
+          },
+          "401": {
+            "description": "Current password is invalid"
+          },
+          "403": {
+            "description": "Not a signed-in session"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/settings/passkeys/{id}": {
+      "delete": {
+        "summary": "Remove a passkey of the signed-in account",
+        "tags": [
+          "Settings"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Passkey removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID"
+          },
+          "403": {
+            "description": "Not a signed-in session"
+          },
+          "404": {
+            "description": "No such passkey on this account"
+          },
+          "500": {
+            "description": "Server error"
           }
         }
       }
@@ -8487,14 +8871,25 @@
     "/login": {
       "get": {
         "summary": "Render login page or redirect to setup if no users exist",
-        "description": "Serves the login page for user authentication to the Zettelrobbe application.\nIf no users exist in the database, the endpoint automatically redirects to the setup page\nto complete the initial application configuration.\n\nThis endpoint handles both new user sessions and returning users whose\nsessions have expired.\n",
+        "description": "Serves the login page for user authentication to the Zettelrobbe application.\nIf no users exist in the database, the endpoint automatically redirects to the setup page\nto complete the initial application configuration.\n\nThis endpoint handles both new user sessions and returning users whose\nsessions have expired.\n\nWith Cloudflare Access switched on (CF_ACCESS_ENABLED=yes), a request that\ncarries a valid Cf-Access-Jwt-Assertion header (signature, team domain as\nissuer, AUD tag as audience, expiry) is signed in without the form and\nredirected to the dashboard. An invalid token renders the page with an error.\n",
         "tags": [
           "Authentication",
           "Navigation"
         ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Cf-Access-Jwt-Assertion",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Token added by Cloudflare Access; only read when Cloudflare Access is switched on"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Login page rendered successfully",
+            "description": "Login page rendered, also after a refused Cloudflare Access token",
             "content": {
               "text/html": {
                 "schema": {
@@ -8505,12 +8900,18 @@
             }
           },
           "302": {
-            "description": "Redirect to setup page if no users exist, or to dashboard if already authenticated",
+            "description": "Redirect to setup page if no users exist, or to the dashboard after a Cloudflare Access sign-in",
             "headers": {
               "Location": {
                 "schema": {
                   "type": "string",
                   "example": "/setup"
+                }
+              },
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string",
+                  "description": "Session cookie, set after a Cloudflare Access sign-in"
                 }
               }
             }
@@ -8518,9 +8919,9 @@
           "500": {
             "description": "Server error",
             "content": {
-              "application/json": {
+              "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "type": "string"
                 }
               }
             }
@@ -8610,7 +9011,7 @@
         ],
         "responses": {
           "302": {
-            "description": "Logout successful, redirected to login page",
+            "description": "Logout successful, redirected to the login page. Behind Cloudflare Access\n(switched on and an Access token present) the redirect goes to\n/cdn-cgi/access/logout so the Access session ends too.\n",
             "headers": {
               "Location": {
                 "schema": {

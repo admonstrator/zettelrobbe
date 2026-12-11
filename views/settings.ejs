@@ -62,8 +62,9 @@
             { id: 'tidy-up', title: 'Tidy up', lead: 'How the model takes part in Tidy up, and how much a run may spend.' }
         ] },
         { key: 'security', label: 'Sign-in and security', icon: 'i-shield', entries: [
-            { id: 'account', title: 'Account and two-factor', lead: 'A code from an authenticator app as a second step when you sign in.' },
+            { id: 'account', title: 'Account and two-factor', lead: 'A code from an authenticator app as a second step when you sign in, and passkeys to sign in without the password.' },
             { id: 'sso', title: 'Single sign-on', badge: 'New', lead: 'Signing in through an OpenID Connect provider, in addition to the password.' },
+            { id: 'cloudflare-access', title: 'Cloudflare Access', badge: 'New', lead: 'Signing in through Cloudflare Access in front of Zettelrobbe, in addition to the password.' },
             { id: 'api-key', title: 'API key', lead: 'The key the REST API and the Paperless-ngx post-consume script sign in with.' }
         ] },
         { key: 'system', label: 'System', icon: 'i-server', entries: [
@@ -1227,6 +1228,37 @@
                                     <% } %>
                                     </div>
                                 </section>
+
+                                <section class="zr-settings-section" id="sec-passkeys" aria-labelledby="sec-passkeys-title" data-module="settings-passkeys">
+                                    <%- sectionHead('sec-passkeys', 'Passkeys', 'Sign in with a passkey instead of the password and the code from the app. A passkey belongs to the host name you use right now.') %>
+                                    <%# Nothing here is a setting the save sends: passkeys have their own requests. %>
+                                    <div class="zr-settings-section__body zr-col zr-col--loose" data-not-a-setting>
+                                    <% if (!(mfaSettings && mfaSettings.available)) { %>
+                                        <div class="zr-alert zr-alert--warn">
+                                            Passkeys can only be managed in a signed-in session, not with an API key.
+                                        </div>
+                                    <% } else { %>
+                                        <ul class="zr-col" data-passkey-list aria-live="polite"></ul>
+                                        <p class="zr-sm zr-muted" data-passkey-empty>No passkey yet.</p>
+                                        <div class="zr-field zr-field--stacked">
+                                            <label for="passkeyName" class="zr-field__name">Name</label>
+                                            <input type="text" id="passkeyName" class="zr-input" maxlength="60" placeholder="e.g. MacBook or iPhone" autocomplete="off">
+                                            <p class="zr-field__hint">So you can tell your passkeys apart in this list.</p>
+                                        </div>
+                                        <div class="zr-field zr-field--stacked">
+                                            <label for="passkeyCurrentPassword" class="zr-field__name">Current password</label>
+                                            <input type="password" id="passkeyCurrentPassword" class="zr-input" placeholder="Enter current password" autocomplete="current-password">
+                                            <p class="zr-field__hint">Needed to add a passkey.</p>
+                                        </div>
+                                        <div class="zr-row zr-row--wrap">
+                                            <button type="button" class="zr-btn zr-btn--primary" data-passkey-add>
+                                                <svg class="zr-icon zr-icon--sm" aria-hidden="true"><use href="/icons.svg#i-key"/></svg>
+                                                <span>Add a passkey</span>
+                                            </button>
+                                        </div>
+                                    <% } %>
+                                    </div>
+                                </section>
                         <%- entryClose() %>
 
                         <%- entryOpen('sso') %>
@@ -1376,6 +1408,37 @@
                                     </div>
                                 </details>
                                 </div>
+                        <%- entryClose() %>
+
+                        <%- entryOpen('cloudflare-access') %>
+                                <section class="zr-settings-section" id="sec-cf-access" aria-labelledby="sec-cf-access-title">
+                                    <%- sectionHead('sec-cf-access', 'Sign in through Cloudflare Access', 'Cloudflare Access checks who you are before a request reaches Zettelrobbe. With this on, a request that carries a valid Access token opens the one administrator account without the password and without the code from the app. Who gets in is decided by the Access policy in Cloudflare.') %>
+                                    <div class="zr-settings-section__body zr-col zr-col--loose">
+                                    <% const cfErrors = (typeof cloudflareAccessErrors !== 'undefined' && Array.isArray(cloudflareAccessErrors)) ? cloudflareAccessErrors : []; %>
+                                    <% if (cfErrors.length) { %>
+                                        <div class="zr-alert zr-alert--warn" role="status">
+                                            <svg class="zr-icon" aria-hidden="true"><use href="/icons.svg#i-alert"/></svg>
+                                            <div class="zr-alert__body"><p class="zr-sm">Switched on, but incomplete: <%= cfErrors.join(' ') %></p></div>
+                                        </div>
+                                    <% } %>
+                                    <%- include('partials/settings-switch', {
+                                        id: 'cfAccessEnabled',
+                                        label: 'Sign in through Cloudflare Access',
+                                        checked: oidcSwitchOn(config.CF_ACCESS_ENABLED, 'no'),
+                                        hint: 'CF_ACCESS_ENABLED · Without an Access token, for example inside your own network, signing in with the password keeps working.'
+                                    }) %>
+                                    <div class="zr-field zr-field--stacked">
+                                        <label for="cfAccessTeamDomain" class="zr-field__name">Team domain</label>
+                                        <input type="text" id="cfAccessTeamDomain" name="cfAccessTeamDomain" value="<%= config.CF_ACCESS_TEAM_DOMAIN || '' %>" class="zr-input" placeholder="myteam.cloudflareaccess.com" autocomplete="off" spellcheck="false">
+                                        <p class="zr-field__hint">CF_ACCESS_TEAM_DOMAIN · Your Zero Trust team domain. The team name alone works too.</p>
+                                    </div>
+                                    <div class="zr-field zr-field--stacked">
+                                        <label for="cfAccessAud" class="zr-field__name">Application audience (AUD) tag</label>
+                                        <input type="text" id="cfAccessAud" name="cfAccessAud" value="<%= config.CF_ACCESS_AUD || '' %>" class="zr-input" placeholder="64-character tag from the Access application" autocomplete="off" spellcheck="false">
+                                        <p class="zr-field__hint">CF_ACCESS_AUD · In Cloudflare Zero Trust under Access › Applications › your application › Overview.</p>
+                                    </div>
+                                    </div>
+                                </section>
                         <%- entryClose() %>
 
                         <%- entryOpen('api-key') %>

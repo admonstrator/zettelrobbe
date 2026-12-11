@@ -3288,6 +3288,9 @@ function initializeRuntimeOverridePills() {
     { selector: '#oidcButtonIcon', envKey: 'OIDC_BUTTON_ICON' },
     { selector: '#oidcButtonColor', envKey: 'OIDC_BUTTON_COLOR' },
     { selector: '#oidcButtonTextColor', envKey: 'OIDC_BUTTON_TEXT_COLOR' },
+    { selector: '#cfAccessEnabled', envKey: 'CF_ACCESS_ENABLED' },
+    { selector: '#cfAccessTeamDomain', envKey: 'CF_ACCESS_TEAM_DOMAIN' },
+    { selector: '#cfAccessAud', envKey: 'CF_ACCESS_AUD' },
   ];
 
   annotateEnvKeys(fieldMappings);

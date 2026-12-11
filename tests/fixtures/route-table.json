@@ -16,6 +16,10 @@
     "guards": ["remoteSetupGuard", "authGate", "isAuthenticated"]
   },
   {
+    "route": "DELETE /api/settings/passkeys/:id",
+    "guards": ["remoteSetupGuard", "authGate", "isAuthenticated"]
+  },
+  {
     "route": "DELETE /api/settings/pdf-passwords",
     "guards": ["remoteSetupGuard", "authGate", "isAuthenticated"]
   },
@@ -125,6 +129,10 @@
   },
   {
     "route": "GET /api/settings/paperless-public-url",
+    "guards": ["remoteSetupGuard", "authGate", "isAuthenticated"]
+  },
+  {
+    "route": "GET /api/settings/passkeys",
     "guards": ["remoteSetupGuard", "authGate", "isAuthenticated"]
   },
   {
@@ -428,6 +436,14 @@
     "guards": ["remoteSetupGuard", "authGate", "isAuthenticated", "jsonParser"]
   },
   {
+    "route": "POST /api/settings/passkeys",
+    "guards": ["remoteSetupGuard", "authGate", "isAuthenticated", "jsonParser"]
+  },
+  {
+    "route": "POST /api/settings/passkeys/options",
+    "guards": ["remoteSetupGuard", "authGate", "isAuthenticated", "jsonParser"]
+  },
+  {
     "route": "POST /api/settings/quickstart/detect",
     "guards": ["remoteSetupGuard", "authGate", "isAuthenticated", "jsonParser"]
   },
@@ -518,6 +534,14 @@
   {
     "route": "POST /api/webhook/document",
     "guards": ["remoteSetupGuard", "authGate", "isAuthenticated"]
+  },
+  {
+    "route": "POST /auth/passkey/options",
+    "guards": ["remoteSetupGuard", "authGate", "passkeyLimiter"]
+  },
+  {
+    "route": "POST /auth/passkey/verify",
+    "guards": ["remoteSetupGuard", "authGate", "passkeyLimiter", "jsonParser"]
   },
   {
     "route": "POST /login",

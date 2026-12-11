@@ -217,6 +217,25 @@ environment:
 
 Provider examples, button options and troubleshooting: [docs/sso-oidc.md](docs/sso-oidc.md).
 
+## Passkeys
+
+Under **Settings › Account and two-factor › Passkeys** you can add passkeys to the administrator account (the current password is asked for). The login page then shows **Sign in with a passkey**, which replaces both the password and the authenticator code. Password login stays available.
+
+A passkey belongs to the host name you add it on, so add it on the address you normally open, over HTTPS (or `localhost`). Behind a reverse proxy, `TRUST_PROXY` must let the forwarded host and protocol through.
+
+## Cloudflare Access
+
+If Zettelrobbe sits behind [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/applications/), it can take Cloudflare's sign-in instead of its own. Every request Access lets through carries a signed token in the `Cf-Access-Jwt-Assertion` header; Zettelrobbe checks its signature, the team domain, the AUD tag and the expiry, and then signs you in to the administrator account without the password and without the authenticator code. Who gets in is decided by your Access policy alone.
+
+```yaml
+environment:
+  - CF_ACCESS_ENABLED=yes
+  - CF_ACCESS_TEAM_DOMAIN=myteam.cloudflareaccess.com
+  - CF_ACCESS_AUD=your_application_audience_tag
+```
+
+Requests without a token, for example inside your own network, still get the normal login page. Logging out behind Access also ends the Access session (`/cdn-cgi/access/logout`).
+
 ---
 
 ## Updating and backups
@@ -260,7 +279,7 @@ More: [Troubleshooting](https://zettelrob.be/getting-started/troubleshooting/). 
 
 Zettelrobbe is a fork of [clusterzx/paperless-ai](https://github.com/clusterzx/paperless-ai) and was called "Paperless-AI next" until the rename. The main differences today:
 
-- **Added:** the OCR queue, Tidy up, two-factor and OIDC sign-in, the scanner check behind `/health`.
+- **Added:** the OCR queue, Tidy up, two-factor, passkey, OIDC and Cloudflare Access sign-in, the scanner check behind `/health`.
 - **Removed:** the RAG chat (since v2026.05.01, [why](https://zettelrob.be/rag-deprecation/)) and the Playground (since v2026.08.04, [what to use instead](https://zettelrob.be/guides/playground/)).
 
 If the original does what you need, there is no reason to switch.

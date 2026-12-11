@@ -21,7 +21,7 @@ paths:
   runs the two router-wide guards from `middleware/authGate.js` once (`remoteSetupGuard`, see E36;
   `authGate`, see E37) and then mounts the feature routers at `/` in this order: login, documents, history,
   maintenance, settings, scan, setupWizard, settingsConnections, manual, dashboard, settingsMfa,
-  system, ocr, queues, tidyUpSupport. A new router goes into that list; its position matters when
+  passkeys, system, ocr, queues, tidyUpSupport. A new router goes into that list; its position matters when
   paths overlap.
 - Mount at `/` and write full paths in the router. A mount path strips `req.path` and breaks
   `isPublicPath()`.

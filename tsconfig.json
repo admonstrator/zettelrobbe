@@ -26,6 +26,8 @@
     "services/mfaService.js",
     "services/scanControl.js",
     "services/sessionCookie.js",
+    "services/cloudflareAccessService.js",
+    "services/passkeyService.js",
     "services/thumbnailCache.js",
     "services/userPresence.js",
     "services/webhookQueueService.js",
