@@ -76,6 +76,11 @@ services:
       # - OIDC_REDIRECT_URI=https://zettelrobbe.example.com/auth/oidc/callback
       # - OIDC_ADMIN_EMAIL=you@example.com
       # - OIDC_BUTTON_TEXT=Sign in with SSO
+      # Sign-in through Cloudflare Access in front of Zettelrobbe (optional).
+      # A valid Access token signs in as the admin; without one the login page stays.
+      # - CF_ACCESS_ENABLED=yes
+      # - CF_ACCESS_TEAM_DOMAIN=myteam.cloudflareaccess.com
+      # - CF_ACCESS_AUD=your_application_audience_tag
     ports:
       - '3000:${PAPERLESS_AI_PORT:-3000}'
     volumes:

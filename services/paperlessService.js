@@ -10,6 +10,13 @@ const {
 // Pure module, no side effects and no requires of its own: safe to load here
 // even though half the app loads this service.
 const entityNameMatcher = require('./entityNameMatcher');
+// Pure module as well: recognises Paperless-ngx 3.5+ refusing our host name.
+const {
+  refusedHostFromError,
+  hostNotAllowedMessage,
+} = require('./paperlessHostCheck');
+// Pure as well: what the nested tags of Paperless-ngx 3.5+ mean for a delete.
+const tagHierarchy = require('./tagHierarchy');
 
 /** Timeout for the connectivity probe so a hanging host cannot stall a scan. */
 const CONNECTION_PROBE_TIMEOUT_MS = 10000;
@@ -54,6 +61,39 @@ const GUARD_ENTITY_TTL_MS = 60 * 1000;
  * turning a scan into a small load test.
  */
 const ENTITY_PAGE_CONCURRENCY = 3;
+
+/** The code of the refusal deleteEntity() raises for a tag with child tags. */
+const TAG_HAS_CHILDREN = 'TAG_HAS_CHILDREN';
+
+/**
+ * The plain sentence for a tag that keeps its sub-tags, the same one wherever
+ * a delete, a merge or a split is refused for it.
+ *
+ * @param {number} childCount
+ * @returns {string}
+ */
+function tagHasChildrenMessage(childCount) {
+  const count = Number(childCount) || 0;
+  return count === 1
+    ? 'It has a sub-tag, and Paperless-ngx would delete the sub-tag along with it'
+    : `It has ${count > 0 ? count : 'several'} sub-tags, and Paperless-ngx would delete them along with it`;
+}
+
+/**
+ * @param {number} id
+ * @param {number[]} childIds
+ * @returns {Error} with code TAG_HAS_CHILDREN, status 409 and the child ids
+ */
+function tagHasChildrenError(id, childIds) {
+  const error = new Error(tagHasChildrenMessage(childIds.length));
+  Object.assign(error, {
+    code: TAG_HAS_CHILDREN,
+    status: 409,
+    tagId: Number(id),
+    childIds: [...childIds],
+  });
+  return error;
+}
 
 /** A settings value that means "on"; everything else is off. */
 function switchedOn(value) {
@@ -572,9 +612,10 @@ class PaperlessService {
       await this.client.get('/');
       return true;
     } catch (error) {
+      const refused = refusedHostFromError(error, `${baseUrl}/api/`);
       console.error(
         '[ERROR] Failed to initialize with credentials:',
-        error.message
+        refused ? hostNotAllowedMessage(refused) : error.message
       );
       this.client = null;
       return false;
@@ -2311,24 +2352,36 @@ class PaperlessService {
   }
 
   /**
-   * Has Paperless-ngx decrypt a document with the given password. Paperless-ngx
-   * decrypts within the request and then consumes the unlocked file as a new
-   * version of the same document: the ID, tags, correspondent, type and
-   * custom fields stay, the encrypted file remains in the version history,
-   * and Paperless-ngx runs its own OCR on the new version.
+   * Has Paperless-ngx decrypt a document with the given password. It then
+   * consumes the unlocked file as a new version of the same document: the ID,
+   * tags, correspondent, type and custom fields stay, the encrypted file
+   * remains in the version history, and Paperless-ngx runs its own OCR on the
+   * new version.
+   *
+   * Paperless-ngx 3.0 to 3.4 decrypt within the request. 3.5 and later only
+   * queue the work and answer with a task id; this waits for that task up to
+   * PASSWORD_REMOVAL_TASK_TIMEOUT_MS, since a wrong password only shows as a
+   * failed task there.
+   *
+   * Resolves with 'done' when Paperless-ngx has removed the password (or
+   * does not say otherwise: no task id, or a task /api/tasks/ never lists),
+   * and 'pending' when the task was accepted but has not finished within the
+   * wait, or could not be asked about.
    *
    * Throws an error with `code` 'unsupported' (no such endpoint, Paperless-ngx
    * before 3.0), 'forbidden' (the API user may not change the document) or
-   * 'rejected' (Paperless-ngx could not decrypt it, usually a wrong password).
+   * 'rejected' (Paperless-ngx could not decrypt it, usually a wrong password;
+   * from 3.5 on with the reason Paperless-ngx gave).
    *
    * @param {number} documentId
    * @param {string} password
-   * @returns {Promise<void>}
+   * @returns {Promise<'done'|'pending'>}
    */
   async removePassword(documentId, password) {
     this.initialize();
+    let response;
     try {
-      await this.client.post('/documents/remove_password/', {
+      response = await this.client.post('/documents/remove_password/', {
         documents: [documentId],
         password,
         update_document: true,
@@ -2358,6 +2411,52 @@ class PaperlessService {
           `Paperless-ngx did not remove the password: ${error.message}`
         );
       }
+      throw wrapped;
+    }
+
+    const taskId = response?.data?.task_id;
+    if (!taskId) {
+      return 'done';
+    }
+    const label = `password removal of document ${documentId}`;
+    try {
+      const wait = await this._waitForTask(this.client, String(taskId), {
+        label,
+        timeoutMs: this.PASSWORD_REMOVAL_TASK_TIMEOUT_MS,
+      });
+      if (wait.state !== 'running') {
+        return 'done';
+      }
+      console.warn(
+        `[WARN] ${label}: task ${taskId} has not finished after ` +
+          `${Math.round(wait.elapsedMs / 1000)}s (status ${wait.status || 'unknown'}); ` +
+          'the unlock follow-up waits for the new version.'
+      );
+      return 'pending';
+    } catch (error) {
+      const failure =
+        /** @type {Error & { taskStatus?: string, taskReason?: string }} */ (
+          error
+        );
+      if (!failure?.taskStatus) {
+        // Paperless-ngx took the request; only the look at its task failed.
+        console.warn(
+          `[WARN] ${label}: could not read task ${taskId} (${describeHttpError(error)}); ` +
+            'the unlock follow-up waits for the new version.'
+        );
+        return 'pending';
+      }
+      // Paperless-ngx words its own errors; keep the password out anyway.
+      const reason = password
+        ? (failure.taskReason || '').split(password).join('***')
+        : failure.taskReason || '';
+      /** @type {Error & { code?: string }} */
+      const wrapped = new Error(
+        reason
+          ? `Paperless-ngx could not remove the password: ${reason}`
+          : `Paperless-ngx could not remove the password (its task ended with ${failure.taskStatus})`
+      );
+      wrapped.code = 'rejected';
       throw wrapped;
     }
   }
@@ -2749,9 +2848,12 @@ class PaperlessService {
    * an unreachable Paperless indistinguishable from "nothing to do". This call
    * makes that distinction explicit and never throws.
    *
-   * @returns {Promise<{reachable: boolean, authorized: boolean, status: number|null, error: string|null}>}
+   * @returns {Promise<{reachable: boolean, authorized: boolean, status: number|null, error: string|null, hostNotAllowed?: {host: string, hostname: string}}>}
    *   reachable: an HTTP response was received (the host answered).
    *   authorized: the API token is accepted (not 401/403).
+   *   hostNotAllowed: Paperless-ngx 3.5+ refused the host name (HTTP 400,
+   *   PAPERLESS_ALLOWED_HOSTS). authorized is then false — no request gets
+   *   through — and error carries the fix instruction.
    */
   async checkConnection() {
     this.initialize();
@@ -2779,6 +2881,17 @@ class PaperlessService {
       };
     } catch (error) {
       const status = error.response?.status ?? null;
+
+      const refused = refusedHostFromError(error);
+      if (refused) {
+        return {
+          reachable: true,
+          authorized: false,
+          status,
+          error: hostNotAllowedMessage(refused),
+          hostNotAllowed: refused,
+        };
+      }
 
       // A status code means the host answered, so it is reachable — only the
       // credentials or permissions may be wrong. Without a status the request
@@ -3028,6 +3141,43 @@ class PaperlessService {
   }
 
   /**
+   * First wait between two looks at a queued task (a bulk edit or a password
+   * removal); it doubles up to 2s.
+   */
+  get BULK_EDIT_TASK_POLL_MS() {
+    return 250;
+  }
+
+  /**
+   * How long a queued bulk edit may take. A worker that is busy consuming
+   * documents picks it up late, so this is generous.
+   */
+  get BULK_EDIT_TASK_TIMEOUT_MS() {
+    return 300000;
+  }
+
+  /**
+   * How long a task id may stay unknown to /api/tasks/ before the wait gives
+   * up and leaves the check to the caller (every bulk edit caller reads the
+   * documents again before it deletes anything; after a password removal the
+   * unlock follow-up waits for the new version).
+   */
+  get BULK_EDIT_TASK_UNLISTED_MS() {
+    return 15000;
+  }
+
+  /**
+   * How long an unlock waits for a queued password removal. Someone clicked
+   * "Unlock" and waits for the answer, so this is short; Paperless-ngx
+   * decrypts a file within a second or two once a worker has it. A task
+   * still queued or running after this counts as accepted, not as failed:
+   * the unlock follow-up waits for the new version.
+   */
+  get PASSWORD_REMOVAL_TASK_TIMEOUT_MS() {
+    return 20000;
+  }
+
+  /**
    * @param {string} kind
    * @returns {'tags'|'correspondents'}
    * @throws when the kind is not one the API knows here
@@ -3076,6 +3226,12 @@ class PaperlessService {
     if (kind === 'tags') {
       record.isInboxTag = Boolean(raw?.is_inbox_tag);
       record.color = raw?.color ?? null;
+      // Nested tags (Paperless-ngx 3.5+): only where the instance has them,
+      // so a record of an older version looks exactly as it always did.
+      if (tagHierarchy.hasHierarchyFields(raw)) {
+        record.parentId = tagHierarchy.parentIdOf(raw);
+        record.childIds = tagHierarchy.childIdsOf(raw) ?? [];
+      }
     } else {
       record.lastCorrespondence = raw?.last_correspondence ?? null;
     }
@@ -3354,7 +3510,96 @@ class PaperlessService {
       page += 1;
     }
 
+    if (kind === 'tags') {
+      this._completeTagChildren(records);
+    }
     return records;
+  }
+
+  // ── Nested tags ───────────────────────────────────────────────────────────
+  // Paperless-ngx 3.5+ keeps tags in a tree (`parent`, `children`). Deleting
+  // a tag there deletes every tag below it, and the documents lose all of
+  // them. These helpers let Tidy up see the tree; deleteEntity() refuses to
+  // delete a tag that has child tags. On an older version none of the fields
+  // exist and every helper answers "no hierarchy".
+
+  /**
+   * Fills `childIds` of every tag record from the `parentId` of the others,
+   * so a child is known even when its parent's own `children` list is not
+   * part of the answer.
+   *
+   * @param {object[]} records  tag EntityRecords, changed in place
+   */
+  _completeTagChildren(records) {
+    const byId = new Map();
+    for (const record of records) {
+      if (Array.isArray(record?.childIds)) byId.set(record.id, record);
+    }
+    if (byId.size === 0) return;
+    for (const record of records) {
+      const parent = byId.get(record?.parentId);
+      if (parent && !parent.childIds.includes(record.id)) {
+        parent.childIds.push(record.id);
+      }
+    }
+  }
+
+  /**
+   * The ids of the tags directly below one, read live from Paperless-ngx.
+   *
+   * @param {number} id
+   * @param {object} [raw]  the tag as just read, to save the request
+   * @returns {Promise<number[]|null>} [] without hierarchy, null when the tag is gone
+   */
+  async getTagChildIds(id, raw = undefined) {
+    const tag = raw === undefined ? await this.getEntity('tags', id) : raw;
+    if (!tag) return null;
+    const listed = tagHierarchy.childIdsOf(tag);
+    if (listed) return listed;
+    if (!tagHierarchy.hasHierarchyFields(tag)) return [];
+    // The tag knows its parent but does not list its children: ask the
+    // other way round, from every tag's parent.
+    const records = await this.listEntities('tags');
+    return records
+      .filter((record) => record.parentId === Number(id))
+      .map((record) => record.id);
+  }
+
+  /**
+   * The tag tree as a map from id to parent id.
+   *
+   * @returns {Promise<{known: boolean, parentOf: Map<number, number|null>}>}
+   *   known is false when the instance has no nested tags at all
+   */
+  async getTagHierarchy() {
+    const records = await this.listEntities('tags');
+    const known = records.some((record) => 'parentId' in record);
+    return {
+      known,
+      parentOf: known ? tagHierarchy.parentMapOf(records) : new Map(),
+    };
+  }
+
+  /**
+   * Every tag above one, nearest first, read live one level at a time.
+   *
+   * @param {object} raw  the tag as Paperless-ngx returned it
+   * @returns {Promise<number[]>} [] for a top-level tag or without hierarchy
+   */
+  async getTagAncestorIds(raw) {
+    const ancestors = [];
+    let parentId = tagHierarchy.parentIdOf(raw);
+    while (
+      parentId != null &&
+      !ancestors.includes(parentId) &&
+      parentId !== Number(raw?.id) &&
+      ancestors.length < tagHierarchy.MAX_DEPTH
+    ) {
+      ancestors.push(parentId);
+      const parent = await this.getEntity('tags', parentId);
+      parentId = parent ? tagHierarchy.parentIdOf(parent) : null;
+    }
+    return ancestors;
   }
 
   /**
@@ -3472,6 +3717,20 @@ class PaperlessService {
   async deleteEntity(kind, id) {
     this._assertEntityKind(kind);
     const client = this._requireClient(`deleting ${kind} ${id}`);
+    if (kind === 'tags') {
+      // Paperless-ngx deletes every tag below a deleted one, and the
+      // documents lose them too. Asked live, right before the DELETE, so no
+      // cached list and no caller can talk this one into it.
+      const childIds = await this.getTagChildIds(id);
+      if (childIds === null) return false;
+      if (childIds.length > 0) {
+        console.warn(
+          `[DUPLICATES] tag ${id} was not deleted: it has ${childIds.length} sub-tag(s), ` +
+            'which Paperless-ngx would delete with it.'
+        );
+        throw tagHasChildrenError(id, childIds);
+      }
+    }
     try {
       await client.delete(`/${kind}/${id}/`);
       return true;
@@ -3629,11 +3888,27 @@ class PaperlessService {
     ) {
       const batch = ids.slice(start, start + this.BULK_EDIT_BATCH_SIZE);
       try {
-        await client.post('/documents/bulk_edit/', {
+        const response = await client.post('/documents/bulk_edit/', {
           documents: batch,
           method,
           parameters,
         });
+        // Paperless-ngx 3.5 and later only queue the edit and answer with
+        // the id of the task that will do it. Reading the documents right
+        // after that answer still shows them unchanged, so wait for the task.
+        const taskId = response?.data?.task_id;
+        if (taskId) {
+          const wait = await this._waitForTask(client, String(taskId), {
+            label: `bulk edit ${method}`,
+            timeoutMs: this.BULK_EDIT_TASK_TIMEOUT_MS,
+          });
+          if (wait.state === 'running') {
+            throw new Error(
+              `Paperless-ngx task ${taskId} has not finished after ` +
+                `${Math.round(wait.elapsedMs / 1000)}s (status ${wait.status || 'unknown'})`
+            );
+          }
+        }
         edited += batch.length;
       } catch (error) {
         console.error(
@@ -3650,6 +3925,100 @@ class PaperlessService {
     }
 
     return { edited };
+  }
+
+  /**
+   * Waits until Paperless-ngx has carried out a queued task: a bulk edit, or
+   * a password removal (both are queued since 3.5).
+   *
+   * Resolves with state 'success' when the task succeeded, 'unlisted' when
+   * /api/tasks/ never lists it (an instance that does not track these tasks)
+   * and 'running' when it has not finished within `timeoutMs`; the caller
+   * decides what an unfinished task means. Throws when the task failed or was
+   * revoked: the error carries `taskStatus` and `taskReason`, the failure
+   * reason Paperless-ngx gave. Errors reading /api/tasks/ are passed on.
+   *
+   * @param {import('axios').AxiosInstance} client
+   * @param {string} taskId
+   * @param {{ label: string, timeoutMs: number }} options - label is for the
+   *   log only
+   * @returns {Promise<{ state: 'success'|'unlisted'|'running', status: string|null, elapsedMs: number }>}
+   */
+  async _waitForTask(client, taskId, { label, timeoutMs }) {
+    const startedAt = Date.now();
+    let delay = this.BULK_EDIT_TASK_POLL_MS;
+
+    for (;;) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      delay = Math.min(delay * 2, 2000);
+
+      const response = await client.get('/tasks/', {
+        params: { task_id: taskId },
+      });
+      // API version 9 answers a plain list, later versions a page of results.
+      const data = response?.data;
+      const tasks = Array.isArray(data) ? data : data?.results;
+      const task = Array.isArray(tasks)
+        ? tasks.find((entry) => String(entry?.task_id) === taskId)
+        : null;
+      const elapsed = Date.now() - startedAt;
+
+      if (!task) {
+        if (elapsed >= Math.min(this.BULK_EDIT_TASK_UNLISTED_MS, timeoutMs)) {
+          console.warn(
+            `[WARN] ${label}: task ${taskId} is not listed by Paperless-ngx ` +
+              `after ${Math.round(elapsed / 1000)}s, continuing without confirmation.`
+          );
+          return { state: 'unlisted', status: null, elapsedMs: elapsed };
+        }
+        continue;
+      }
+
+      // API version 9 spells the status in capitals, version 10 in lower case.
+      const status = String(task.status || '').toUpperCase();
+      if (status === 'SUCCESS') {
+        return { state: 'success', status, elapsedMs: elapsed };
+      }
+      if (status === 'FAILURE' || status === 'REVOKED') {
+        const reason = this._taskFailureReason(task);
+        /** @type {Error & { taskStatus?: string, taskReason?: string }} */
+        const failure = new Error(
+          `Paperless-ngx task ${taskId} ended with ${status}${
+            reason ? `: ${reason}` : ''
+          }`
+        );
+        failure.taskStatus = status;
+        failure.taskReason = reason;
+        throw failure;
+      }
+      if (elapsed >= timeoutMs) {
+        return { state: 'running', status, elapsedMs: elapsed };
+      }
+    }
+  }
+
+  /**
+   * Why a Paperless-ngx task failed, as far as the task row says. API version
+   * 10 has no `result` field and puts the reason into `result_data`; version
+   * 9 has it in `result`.
+   *
+   * @param {any} task - one row of /api/tasks/
+   * @returns {string} the reason, or '' when the row gives none
+   */
+  _taskFailureReason(task) {
+    const details = task?.result_data;
+    for (const value of [
+      details?.error_message,
+      details?.error_type,
+      task?.result,
+    ]) {
+      if (value === undefined || value === null || value === '') continue;
+      const text = (
+        typeof value === 'string' ? value : JSON.stringify(value)
+      ).trim();
+      if (text) return text.length > 500 ? `${text.slice(0, 500)}…` : text;
+    }
+    return '';
   }
 
   /**
@@ -4368,5 +4737,7 @@ const paperlessService = new PaperlessService();
 // Exposed on the singleton so tests can assert what a logged error looks like
 // without reaching into the module scope.
 paperlessService.describeHttpError = describeHttpError;
+paperlessService.TAG_HAS_CHILDREN = TAG_HAS_CHILDREN;
+paperlessService.tagHasChildrenMessage = tagHasChildrenMessage;
 
 module.exports = paperlessService;

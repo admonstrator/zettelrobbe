@@ -1,3 +1,4 @@
+// The skip rules and where they apply; see E29.
 const assert = require('assert');
 const fs = require('fs').promises;
 const path = require('path');

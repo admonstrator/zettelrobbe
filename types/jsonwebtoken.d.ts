@@ -17,7 +17,12 @@ declare module 'jsonwebtoken' {
 
   export function verify(
     token: string,
-    secretOrPublicKey: string,
+    secretOrPublicKey: string | import('crypto').KeyObject,
     options?: Record<string, unknown>
+  ): any;
+
+  export function decode(
+    token: string,
+    options?: { complete?: boolean; json?: boolean }
   ): any;
 }

@@ -38,6 +38,7 @@ const { cacheClearLimiter } = require('../middleware/rateLimiters');
 const { isMfaEnabledForUser } = require('../services/mfaService');
 const restartService = require('../services/restartService');
 const oidcService = require('../services/oidcService');
+const cloudflareAccess = require('../services/cloudflareAccessService');
 const { parsePasswordList } = require('../services/pdfPasswordService');
 const { DEFAULT_OCR_PROMPTS } = require('../services/ocrPrompt');
 const {
@@ -559,6 +560,10 @@ router.get('/settings', isAuthenticated, async (req, res) => {
       enabled: oidcService.getSettings().enabled,
       errors: oidcService.getConfigErrors(),
     },
+    // Cloudflare Access (see E43): what the running configuration lacks.
+    cloudflareAccessErrors: cloudflareAccess.getConfigErrors(
+      cloudflareAccess.getSettings()
+    ),
     changelogReleases: changelog.releases,
     // No banner for the normal case: "already configured" was shown on every
     // visit to a configured instance, i.e. always, and said nothing.
@@ -810,7 +815,7 @@ router.get(
  *               aiReasoningEffort:
  *                 type: string
  *                 enum: ["", "low", "medium", "high"]
- *                 description: Sent as reasoning_effort by the OpenAI, Azure and custom providers. Empty sends none. OpenAI only gets it for the models that take it (gpt-5, o-series); Azure and custom get it as set. Any other value is rejected with 400.
+ *                 description: Sent as reasoning_effort by the OpenAI, Azure and custom providers. Empty sends none. OpenAI only gets it for the models that take it (gpt-5, gpt-6, o-series); Azure and custom get it as set. Any other value is rejected with 400.
  *                 example: "medium"
  *               tags:
  *                 type: string
@@ -1118,6 +1123,17 @@ router.get(
  *                 type: string
  *                 description: Login button text colour (OIDC_BUTTON_TEXT_COLOR)
  *                 example: "#ffffff"
+ *               cfAccessEnabled:
+ *                 type: string
+ *                 enum: [yes, no]
+ *                 description: Sign in through Cloudflare Access (CF_ACCESS_ENABLED); the password sign-in stays available
+ *               cfAccessTeamDomain:
+ *                 type: string
+ *                 description: Cloudflare Zero Trust team domain (CF_ACCESS_TEAM_DOMAIN); the team name alone is accepted and stored as <team>.cloudflareaccess.com
+ *                 example: myteam.cloudflareaccess.com
+ *               cfAccessAud:
+ *                 type: string
+ *                 description: Application Audience (AUD) tag of the Access application (CF_ACCESS_AUD)
  *     responses:
  *       200:
  *         description: |
@@ -1150,8 +1166,11 @@ router.get(
  *                   example: []
  *       400:
  *         description: |
- *           Invalid configuration parameters, or a custom field added or changed in
- *           this request whose name Paperless-ngx already has with another data type.
+ *           Invalid configuration parameters, a custom field added or changed in
+ *           this request whose name Paperless-ngx already has with another data type,
+ *           or a new Paperless-ngx address or token that failed the connection test
+ *           (when Paperless-ngx 3.5+ refused the host name, `error` names the host
+ *           to add to PAPERLESS_ALLOWED_HOSTS).
  *         content:
  *           application/json:
  *             schema:
@@ -1210,16 +1229,19 @@ router.post('/settings', isAuthenticated, express.json(), async (req, res) => {
 
     // A new Paperless-ngx URL or a typed token is tested before it is saved.
     const paperless = settingsService.resolvePaperlessConnection(body, current);
-    if (
-      paperless.needsValidation &&
-      !(await setupService.validatePaperlessConfig(
+    if (paperless.needsValidation) {
+      const connection = await setupService.checkPaperlessConnection(
         paperless.url,
         paperless.token
-      ))
-    ) {
-      return res.status(400).json({
-        error: 'Paperless-ngx connection failed. Check the address and token.',
-      });
+      );
+      if (!connection.ok) {
+        return res.status(400).json({
+          // A refused host name (Paperless-ngx 3.5+) is not a token problem.
+          error:
+            connection.message ||
+            'Paperless-ngx connection failed. Check the address and token.',
+        });
+      }
     }
 
     // Everything else: the AI provider (required fields only, no live test),

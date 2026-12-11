@@ -5,7 +5,7 @@
  * session. It used to match them as plain prefixes, so any path that merely
  * started with "/login", "/setup" or "/health" (a future "/login-history",
  * "/setup-export", "/healthz") would have been public without anyone
- * deciding so. isPublicPath() matches whole path segments instead.
+ * deciding so. isPublicPath() matches whole path segments instead (see E37).
  *
  *   1. every path that is public today still is
  *   2. look-alike paths are not
@@ -46,6 +46,8 @@ const STILL_PUBLIC = [
   '/auth/oidc',
   '/auth/oidc/login',
   '/auth/oidc/callback',
+  '/auth/passkey/options',
+  '/auth/passkey/verify',
 ];
 
 const NOT_PUBLIC = [
@@ -62,6 +64,8 @@ const NOT_PUBLIC = [
   '/api/setupx',
   '/api/setup-backdoor',
   '/auth/oidcx',
+  '/auth/passkeys',
+  '/api/settings/passkeys',
   '/auth',
   '/api/settings',
 ];
@@ -77,7 +81,15 @@ async function main() {
     await test('the list of public routes is unchanged', () => {
       assert.deepStrictEqual(
         [...PUBLIC_ROUTES],
-        ['/health', '/login', '/logout', '/setup', '/api/setup', '/auth/oidc']
+        [
+          '/health',
+          '/login',
+          '/logout',
+          '/setup',
+          '/api/setup',
+          '/auth/oidc',
+          '/auth/passkey',
+        ]
       );
     });
 

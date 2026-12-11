@@ -7,6 +7,10 @@ const settingsCatalog = require('./settingsCatalog');
 const AzureOpenAI = require('openai').AzureOpenAI;
 const { validateApiUrl, stripTrailingSlashes } = require('./serviceUtils');
 const {
+  refusedHostFromError,
+  hostNotAllowedMessage,
+} = require('./paperlessHostCheck');
+const {
   ANTHROPIC_DEFAULT_MODEL,
   ANTHROPIC_SUGGESTED_MODELS,
   createAnthropicClient,
@@ -209,12 +213,9 @@ class SetupService {
    * among `storedValues` that are present in the environment the process
    * started with.
    *
-   * Every write keeps them as they are. A save never writes a key the
-   * environment sets, and it does not delete the stored copy of one either:
-   * the copy is what applies once the line is gone from docker-compose, and
-   * "Take over" on the settings page (storeEnvironmentValues) writes it for
-   * exactly that. Keys outside the catalogue (a removed setting, JWT_SECRET)
-   * are not kept, as before.
+   * Every write keeps them as they are (see E9); "Take over" on the settings
+   * page (storeEnvironmentValues) writes them. Keys outside the catalogue (a
+   * removed setting, JWT_SECRET) are not kept, as before.
    *
    * @param {Record<string, unknown>} storedValues
    * @returns {Record<string, string>}
@@ -247,9 +248,9 @@ class SetupService {
    * Stores values of settings the environment sets, so that their lines can
    * be deleted from docker-compose: once the environment no longer sets a
    * key, its stored value applies from the next start on. The value in
-   * effect does not change, here or in process.env, and the environment
-   * keeps winning while its line is there. A key the environment does not
-   * set is not written by this method; the settings save is for those.
+   * effect does not change, here or in process.env (see E11). A key the
+   * environment does not set is not written by this method; the settings save
+   * is for those.
    *
    * @param {Record<string, string>} values already normalised by the caller
    * @returns {Promise<string[]>} the keys written
@@ -481,6 +482,21 @@ class SetupService {
   }
 
   async validatePaperlessConfig(url, token) {
+    return (await this.checkPaperlessConnection(url, token)).ok;
+  }
+
+  /**
+   * The connection test behind validatePaperlessConfig(), with the reason
+   * when Paperless-ngx 3.5+ refused the host name (PAPERLESS_ALLOWED_HOSTS).
+   * Never throws.
+   *
+   * @param {string} url Paperless-ngx base URL, without /api
+   * @param {string} token API token
+   * @returns {Promise<{ok: boolean, hostNotAllowed: {host: string, hostname: string}|null, message: string|null}>}
+   *   hostNotAllowed and message are set only for a refused host name.
+   */
+  async checkPaperlessConnection(url, token) {
+    const failed = { ok: false, hostNotAllowed: null, message: null };
     try {
       // Validate URL to prevent SSRF attacks
       // Allow private IPs since Paperless-ngx is typically deployed in a private network
@@ -490,7 +506,7 @@ class SetupService {
       );
       if (!urlValidation.valid) {
         console.error('Paperless URL validation error:', urlValidation.error);
-        return false;
+        return failed;
       }
 
       console.log('Validating Paperless config for:', url + '/api/documents/');
@@ -499,10 +515,16 @@ class SetupService {
           Authorization: `Token ${token}`,
         },
       });
-      return response.status === 200;
+      return { ...failed, ok: response.status === 200 };
     } catch (error) {
+      const refused = refusedHostFromError(error, `${url}/api/documents/`);
+      if (refused) {
+        const message = hostNotAllowedMessage(refused);
+        console.error('Paperless validation error:', message);
+        return { ok: false, hostNotAllowed: refused, message };
+      }
       console.error('Paperless validation error:', error.message);
-      return false;
+      return failed;
     }
   }
 
@@ -550,6 +572,14 @@ class SetupService {
           `API permissions validation failed for ${endpoint}:`,
           error.message
         );
+        const refused = refusedHostFromError(error, `${url}/api/${endpoint}/`);
+        if (refused) {
+          return {
+            success: false,
+            hostNotAllowed: refused,
+            message: hostNotAllowedMessage(refused),
+          };
+        }
         return {
           success: false,
           message: `Permission check failed for '/api/${endpoint}/'.`,

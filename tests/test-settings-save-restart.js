@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Saving the settings restarts the server only when it has to.
+ * Saving the settings restarts the server only when it has to (see E8).
  *
  * Every save used to end in process.exit(0) and a restart overlay, and the
  * overlay reloaded the page as soon as /health answered healthy — which the

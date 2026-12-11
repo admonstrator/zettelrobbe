@@ -236,7 +236,7 @@ const RELEASES = [
     ],
   },
   {
-    version: 'v2026.11.04',
+    version: 'v2026.12.01',
     highlights: [
       'New: Settings open on a Quick start with the six decisions Zettelrobbe needs, and "Find a setting" searches all settings',
       'New: OCR before the first analysis (Settings → OCR): every document, or only documents with a tag such as needs-ocr, is read by OCR before the AI sees it. Off by default',
@@ -244,6 +244,8 @@ const RELEASES = [
       'New: The dashboard card "Task runner" shows what Zettelrobbe is doing right now, the last and the next scan, and when OCR reads its queue next',
       'New: "Set by the environment" (Settings → System) lists every setting your docker-compose file decides, and "Take over" stores a value in Zettelrobbe so the line can go',
       'Improvement: A password-protected PDF is analysed as soon as Paperless-ngx has stored the unlocked version',
+      'New: Sign in with a passkey instead of the password and the two-factor code. Add one under Settings → Account and two-factor',
+      "New: Behind Cloudflare Access, Zettelrobbe can take Cloudflare's sign-in (Settings → Cloudflare Access). Off by default",
       'Removed: The Paperless-ngx user name and the slider "Generation creativity". PAPERLESS_USERNAME and AI_TEMPERATURE_GENERATION can be deleted from docker-compose',
       'Improvement: Plus technical changes under the hood. The full list is in <a href="/settings#changelog">Settings → Changelog</a>',
     ],
@@ -284,6 +286,15 @@ const RELEASES = [
       'Fix: The log line of an external API request no longer shows a user name, password or query string from the address',
       'Improvement: Plainer English in the setup wizard, the settings hints, and the messages and error texts of every page',
       'Fix: Hints that pointed to "OCR Fallback → PDF Passwords" or "AI Analysis After OCR" name the settings as the page shows them, and "Rescan selected" no longer claims to start a scan',
+      'Fix: While the AI provider cannot be reached, for example an Ollama that is still starting, no document goes to the failed list. The scan stops, Zettelrobbe checks again after 30 seconds, 1 and 2 minutes and then every 5 minutes, and carries on once the provider answers. Documents that went to the failed list only for this reason come back on their own',
+      'Fix: Tidy up never deletes a tag that has sub-tags, because Paperless-ngx 3.5 and later would delete every tag below it too. Undo puts a removed tag back below its old parent',
+      'Fix: When Paperless-ngx 3.5 or later refuses the host name Zettelrobbe uses, the setup wizard, the settings page, the log and the dashboard say so and name the host to add to PAPERLESS_ALLOWED_HOSTS',
+      'Fix: With Paperless-ngx 3.5 or later a Tidy up merge finishes on the first try, and unlocking a PDF waits until Paperless-ngx has removed the password and says when it could not',
+      'Security: The container image requires Node.js 26.13.1, and updated dependencies clear the open npm audit findings',
+      'New: Passkeys for the administrator account (Settings → Account and two-factor; adding one asks for the current password). The login page then offers "Sign in with a passkey", which replaces the password and the two-factor code; the password keeps working. A passkey needs HTTPS or localhost',
+      'New: Sign-in through Cloudflare Access (Settings → Cloudflare Access): a request with a valid Access token for your team domain and AUD tag is signed in without the password and the two-factor code. Without a token the normal login page stays, and Log out also ends the Access session. Off by default',
+      'Fix: The GPT-6 models (gpt-6-luna, gpt-6-sol, gpt-6.1-sol and the others) get max_completion_tokens, no temperature and a thinking effort they take, on OpenAI, Azure and OpenAI-compatible servers. Before, every request with a token limit failed with 400 "max_tokens is not supported"',
+      'Fix: "Test connection" for single sign-on uses the configured redirect URI. Before, it sent an address the provider never knew, so Authentik and similar providers always answered invalid_client although the login worked',
     ],
   },
 ];

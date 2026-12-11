@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * middleware/caller.js is the one place that decides who is calling. The
+ * middleware/caller.js is the one place that decides who is calling (see E4). The
  * guards built on it are characterized over HTTP by
  * test-auth-guard-characterization; this test covers the resolver itself:
  *

@@ -9,7 +9,7 @@
  * makes to the database, Paperless-ngx, the skip rules, the OCR queue and the
  * AI service, and what the path hands back. The callers now protect a
  * document the same way; the lists show where they still differ on purpose
- * (CALLER_PROFILES says why).
+ * (CALLER_PROFILES says why; see E27, E28).
  *
  * Runs offline: every collaborator is replaced through the require cache.
  */

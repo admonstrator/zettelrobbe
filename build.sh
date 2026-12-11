@@ -64,6 +64,7 @@ build_base() {
   "$DOCKER_BIN" build \
     "${BUILD_FLAGS[@]+"${BUILD_FLAGS[@]}"}" \
     -f Dockerfile.base \
+    --build-arg APT_MIRROR="${APT_MIRROR:-}" \
     -t "${BASE_IMAGE}" \
     .
   echo "Done: ${BASE_IMAGE}"

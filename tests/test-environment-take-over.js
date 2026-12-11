@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Test: Take over and Remove the stored copy, end to end
+ * Test: Take over and Remove the stored copy, end to end (see E11)
  *
  * POST /api/settings/environment/take-over stores the value in effect of a
  * setting the environment sets in Zettelrobbe's own stored settings, so that

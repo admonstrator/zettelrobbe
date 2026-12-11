@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * The one list of settings keys.
+ * The one list of settings keys (see E12).
  *
  * Every environment key the settings page shows, the settings save writes,
  * the setup wizard prefills or the .env export lists has exactly one entry
@@ -1349,6 +1349,45 @@ const CATALOG = Object.freeze([
     }),
   ]),
 
+  // See E43.
+  ...section('Cloudflare Access', () => [
+    setting('CF_ACCESS_ENABLED', {
+      type: 'boolean',
+      default: 'no',
+      field: 'cfAccessEnabled',
+      parse: yesNoString,
+      ...PS,
+    }),
+    setting('CF_ACCESS_TEAM_DOMAIN', {
+      type: 'string',
+      default: '',
+      field: 'cfAccessTeamDomain',
+      parse: (raw) => {
+        if (typeof raw !== 'string') return {};
+        const text = raw.trim();
+        if (!text) return { value: '' };
+        // Required here, not at the top: the service loads config/config.js,
+        // and this catalogue must not be what loads it first.
+        const { normalizeTeamDomain } = require('./cloudflareAccessService');
+        const domain = normalizeTeamDomain(text);
+        return domain
+          ? { value: domain }
+          : {
+              error:
+                'The Cloudflare Access team domain must be your team name or <team>.cloudflareaccess.com.',
+            };
+      },
+      ...PS,
+    }),
+    setting('CF_ACCESS_AUD', {
+      type: 'string',
+      default: '',
+      field: 'cfAccessAud',
+      parse: trimmedString,
+      ...PS,
+    }),
+  ]),
+
   ...section('Maintenance', () => [
     // Each logger takes its level when it is constructed.
     setting('LOG_LEVEL', {
@@ -1445,12 +1484,12 @@ const REMOVED_SETTINGS = Object.freeze([
   Object.freeze({
     key: 'AI_TEMPERATURE_GENERATION',
     field: 'aiTemperatureGeneration',
-    removedIn: 'v2026.11.04',
+    removedIn: 'v2026.12.01',
   }),
   Object.freeze({
     key: 'PAPERLESS_USERNAME',
     field: 'paperlessUsername',
-    removedIn: 'v2026.11.04',
+    removedIn: 'v2026.12.01',
   }),
 ]);
 

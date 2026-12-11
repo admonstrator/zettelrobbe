@@ -632,6 +632,51 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    version: 19,
+    description:
+      'Take documents off the failed list whose analysis failed only because the AI provider could not be reached',
+    up: (database) => {
+      // Until issue #451 an analysis whose request never reached the AI
+      // provider was recorded like any other failure, with the connection
+      // code as its reason, and the document waited on the failed list for
+      // a reset by hand. Nothing was wrong with those documents. Since then
+      // such a failure records nothing (services/aiAvailability.js), so
+      // these rows can only be older ones: they go, with their processing
+      // status, and the next scan analyses the documents. The codes are
+      // aiAvailability's CONNECT_CODES as they were when this ran.
+      const match = `source = 'ai' AND failed_reason IN (
+        'ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH',
+        'ENETUNREACH', 'UND_ERR_CONNECT_TIMEOUT'
+      )`;
+      database.exec(`
+        DELETE FROM processing_status WHERE document_id IN
+          (SELECT document_id FROM failed_documents WHERE ${match})
+      `);
+      database.exec(`DELETE FROM failed_documents WHERE ${match}`);
+    },
+  },
+  {
+    version: 20,
+    description: 'Create passkeys table',
+    up: (database) => {
+      // Passkeys sign in without the password (see E42). credential_id is
+      // the base64url credential ID the browser reports.
+      database.exec(`
+        CREATE TABLE IF NOT EXISTS passkeys (
+          id INTEGER PRIMARY KEY,
+          user_id INTEGER NOT NULL,
+          credential_id TEXT NOT NULL UNIQUE,
+          public_key BLOB NOT NULL,
+          counter INTEGER NOT NULL DEFAULT 0,
+          transports TEXT DEFAULT NULL,
+          name TEXT NOT NULL,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          last_used_at DATETIME DEFAULT NULL
+        )
+      `);
+    },
+  },
 ];
 
 /** Newest rows the name-mapping list keeps; older ones are pruned on insert. */
@@ -1267,6 +1312,76 @@ module.exports = {
       console.error('[ERROR] getting users:', error);
       return [];
     }
+  },
+
+  /** One passkey row as the passkey service uses it. */
+  _mapPasskey(row) {
+    let transports;
+    try {
+      transports = row.transports ? JSON.parse(row.transports) : [];
+    } catch {
+      transports = [];
+    }
+    return {
+      id: Number(row.id),
+      userId: Number(row.user_id),
+      credentialId: row.credential_id,
+      publicKey: new Uint8Array(row.public_key),
+      counter: Number(row.counter) || 0,
+      transports: Array.isArray(transports) ? transports : [],
+      name: row.name,
+      createdAt: row.created_at,
+      lastUsedAt: row.last_used_at,
+    };
+  },
+
+  listPasskeys(userId) {
+    return db
+      .prepare('SELECT * FROM passkeys WHERE user_id = ? ORDER BY id')
+      .all(userId)
+      .map((row) => this._mapPasskey(row));
+  },
+
+  countPasskeys() {
+    return db.prepare('SELECT COUNT(*) AS count FROM passkeys').get().count;
+  },
+
+  getPasskeyByCredentialId(credentialId) {
+    const row = db
+      .prepare('SELECT * FROM passkeys WHERE credential_id = ?')
+      .get(credentialId);
+    return row ? this._mapPasskey(row) : null;
+  },
+
+  addPasskey({ userId, credentialId, publicKey, counter, transports, name }) {
+    const result = db
+      .prepare(
+        `INSERT INTO passkeys (user_id, credential_id, public_key, counter, transports, name)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        userId,
+        credentialId,
+        Buffer.from(publicKey),
+        counter,
+        JSON.stringify(transports || []),
+        name
+      );
+    return Number(result.lastInsertRowid);
+  },
+
+  recordPasskeyUse(credentialId, counter) {
+    db.prepare(
+      'UPDATE passkeys SET counter = ?, last_used_at = CURRENT_TIMESTAMP WHERE credential_id = ?'
+    ).run(counter, credentialId);
+  },
+
+  deletePasskey(userId, id) {
+    return (
+      db
+        .prepare('DELETE FROM passkeys WHERE id = ? AND user_id = ?')
+        .run(id, userId).changes > 0
+    );
   },
 
   async setUserMfaSettings(username, enabled, secret = null) {
