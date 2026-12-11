@@ -533,7 +533,7 @@ async function testLetsGoMarksSeenInDb() {
 async function testUpdateNoticeShownAfterUpdate() {
   const harness = createHarness({
     show: true,
-    version: 'v2026.11.04',
+    version: 'v2026.12.01',
     entries: ['New: First feature'],
     updated: true,
     previousVersion: 'v2026.11.03',
@@ -547,7 +547,7 @@ async function testUpdateNoticeShownAfterUpdate() {
     false,
     'the update notice must show after an update'
   );
-  assert.strictEqual(harness.noticeVersion.textContent, 'v2026.11.04');
+  assert.strictEqual(harness.noticeVersion.textContent, 'v2026.12.01');
   assert.strictEqual(harness.noticeFrom.textContent, 'v2026.11.03');
   assert.strictEqual(
     harness.noticeFromLine.classList.contains('hidden'),
@@ -569,7 +569,7 @@ async function testUpdateNoticeShownAfterUpdate() {
 async function testUpdateNoticeWithoutPreviousVersion() {
   const harness = createHarness({
     show: true,
-    version: 'v2026.11.04',
+    version: 'v2026.12.01',
     entries: [],
     updated: true,
     previousVersion: null,
@@ -593,7 +593,7 @@ async function testUpdateNoticeHiddenOtherwise() {
   ]) {
     const harness = createHarness({
       show: true,
-      version: 'v2026.11.04',
+      version: 'v2026.12.01',
       entries: ['New: First feature'],
       ...extra,
     });
@@ -618,7 +618,7 @@ async function testUpdateNoticeHiddenOtherwise() {
 async function testDeferredUpdateNoticeReturns() {
   const status = {
     show: true,
-    version: 'v2026.11.04',
+    version: 'v2026.12.01',
     entries: ['New: First feature'],
     updated: true,
     previousVersion: 'v2026.11.03',
@@ -655,7 +655,7 @@ async function testOpensAgainOnRequest() {
 
   const harness = createHarness({
     show: false,
-    version: 'v2026.11.04',
+    version: 'v2026.12.01',
     entries: ['New: First feature'],
     updated: false,
     previousVersion: null,
@@ -672,7 +672,7 @@ async function testOpensAgainOnRequest() {
 
   await harness.clickOnPage(['[data-open-welcome]']);
   assert.strictEqual(harness.modal.open, true, 'the trigger opens the dialog');
-  assert.strictEqual(harness.versionEl.textContent, 'v2026.11.04');
+  assert.strictEqual(harness.versionEl.textContent, 'v2026.12.01');
   assert.strictEqual(harness.listEl.children.length, 1);
   assert.strictEqual(
     harness.notice.classList.contains('hidden'),
@@ -706,12 +706,12 @@ async function testOpensAgainOnRequest() {
   const updated = createHarness(
     {
       show: true,
-      version: 'v2026.11.04',
+      version: 'v2026.12.01',
       entries: ['New: First feature'],
       updated: true,
       previousVersion: 'v2026.11.03',
     },
-    'v2026.11.04'
+    'v2026.12.01'
   );
   await updated.triggerDOMContentLoaded();
   assert.strictEqual(updated.modal.open, false, 'deferred for this tab');
@@ -722,7 +722,7 @@ async function testOpensAgainOnRequest() {
   updated.modal.close();
   assert.strictEqual(
     updated.sessionStorage.getItem('zr.welcomeDeferredVersion'),
-    'v2026.11.04',
+    'v2026.12.01',
     'the earlier "Remind me later" stays as it was'
   );
 }
@@ -861,7 +861,7 @@ function testChangelogScrollsInItsOwnBox() {
 async function testChangelogOpensAtTheTop() {
   const harness = createHarness({
     show: true,
-    version: 'v2026.11.04',
+    version: 'v2026.12.01',
     entries: ['New: First feature'],
   });
   await harness.triggerDOMContentLoaded();
