@@ -629,7 +629,7 @@ function textOutsideCards(html) {
         unused: [
           {
             key: 'PAPERLESS_USERNAME',
-            removedIn: 'v2026.11.04',
+            removedIn: 'v2026.12.01',
             inEnvironment: true,
           },
         ],

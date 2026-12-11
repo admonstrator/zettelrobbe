@@ -1484,12 +1484,12 @@ const REMOVED_SETTINGS = Object.freeze([
   Object.freeze({
     key: 'AI_TEMPERATURE_GENERATION',
     field: 'aiTemperatureGeneration',
-    removedIn: 'v2026.11.04',
+    removedIn: 'v2026.12.01',
   }),
   Object.freeze({
     key: 'PAPERLESS_USERNAME',
     field: 'paperlessUsername',
-    removedIn: 'v2026.11.04',
+    removedIn: 'v2026.12.01',
   }),
 ]);
 
