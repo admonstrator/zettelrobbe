@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Every route that is not public must carry its own guard.
+ * Checks the guard half of E4.
  *
  * routes/index.js has a router-wide guard (a pathless router.use) that keeps
  * anonymous callers out of everything that is not public. That guard is one
@@ -68,6 +68,8 @@ const PUBLIC_PREFIXES = [
   '/setup',
   '/api/setup',
   '/auth/oidc',
+  // Passkey sign-in (see E42): runs before a session exists.
+  '/auth/passkey',
 ];
 
 /**

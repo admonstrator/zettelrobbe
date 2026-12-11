@@ -10,6 +10,9 @@
  *   GET   /login    Render login page or redirect to setup if no users exist
  *   POST  /login    Authenticate user with username and password
  *   GET   /logout   Log out user and clear JWT cookie
+ *
+ * With Cloudflare Access switched on (see E43), GET /login signs a request
+ * that carries a valid Access token straight in.
  */
 
 const express = require('express');
@@ -30,6 +33,7 @@ const {
   clearSessionCookie,
 } = require('../services/sessionCookie');
 const { renderLoginView } = require('../services/loginView');
+const cloudflareAccess = require('../services/cloudflareAccessService');
 const config = require('../config/config.js');
 const router = express.Router();
 
@@ -45,40 +49,88 @@ const router = express.Router();
  *
  *       This endpoint handles both new user sessions and returning users whose
  *       sessions have expired.
+ *
+ *       With Cloudflare Access switched on (CF_ACCESS_ENABLED=yes), a request that
+ *       carries a valid Cf-Access-Jwt-Assertion header (signature, team domain as
+ *       issuer, AUD tag as audience, expiry) is signed in without the form and
+ *       redirected to the dashboard. An invalid token renders the page with an error.
  *     tags:
  *       - Authentication
  *       - Navigation
+ *     parameters:
+ *       - in: header
+ *         name: Cf-Access-Jwt-Assertion
+ *         required: false
+ *         schema:
+ *           type: string
+ *         description: Token added by Cloudflare Access; only read when Cloudflare Access is switched on
  *     responses:
  *       200:
- *         description: Login page rendered successfully
+ *         description: Login page rendered, also after a refused Cloudflare Access token
  *         content:
  *           text/html:
  *             schema:
  *               type: string
  *               description: HTML content of the login page
  *       302:
- *         description: Redirect to setup page if no users exist, or to dashboard if already authenticated
+ *         description: Redirect to setup page if no users exist, or to the dashboard after a Cloudflare Access sign-in
  *         headers:
  *           Location:
  *             schema:
  *               type: string
  *               example: "/setup"
+ *           Set-Cookie:
+ *             schema:
+ *               type: string
+ *               description: Session cookie, set after a Cloudflare Access sign-in
  *       500:
  *         description: Server error
  *         content:
- *           application/json:
+ *           text/plain:
  *             schema:
- *               $ref: '#/components/schemas/Error'
+ *               type: string
  */
-router.get('/login', (req, res) => {
-  //check if a user exists beforehand
-  documentModel.getUsers().then((users) => {
+router.get('/login', async (req, res) => {
+  try {
+    const users = await documentModel.getUsers();
     if (users.length === 0) {
-      res.redirect('setup');
-    } else {
-      renderLoginView(res);
+      return res.redirect('setup');
     }
-  });
+
+    // See E43: a valid Cloudflare Access token signs in to the one account,
+    // without the authenticator code. Without a token the page stays.
+    const accessToken = cloudflareAccess.isEnabled()
+      ? cloudflareAccess.readAccessToken(req)
+      : undefined;
+    if (accessToken) {
+      const jwtSecret = config.getJwtSecret();
+      try {
+        const claims = await cloudflareAccess.verifyAccessToken(accessToken);
+        if (jwtSecret) {
+          issueSessionCookie(req, res, users[0], jwtSecret);
+          console.log(
+            '[LOGIN] Cloudflare Access sign-in for %s',
+            cloudflareAccess.describeIdentity(claims)
+          );
+          return res.redirect('/dashboard');
+        }
+      } catch (error) {
+        console.warn(
+          '[FAILED LOGIN] Cloudflare Access token refused:',
+          error instanceof Error ? error.message : error
+        );
+        return renderLoginView(res, {
+          error:
+            'Cloudflare Access sign-in failed. Check the team domain and the AUD tag, or sign in below.',
+        });
+      }
+    }
+
+    return renderLoginView(res);
+  } catch (error) {
+    console.error('[ERROR] GET /login:', error);
+    return res.status(500).send('Could not load the login page.');
+  }
 });
 
 // Login page route
@@ -272,7 +324,10 @@ router.post('/login', loginLimiter, async (req, res) => {
  *       - BearerAuth: []
  *     responses:
  *       302:
- *         description: Logout successful, redirected to login page
+ *         description: |
+ *           Logout successful, redirected to the login page. Behind Cloudflare Access
+ *           (switched on and an Access token present) the redirect goes to
+ *           /cdn-cgi/access/logout so the Access session ends too.
  *         headers:
  *           Location:
  *             schema:
@@ -293,6 +348,11 @@ router.get('/logout', (req, res) => {
   clearSessionCookie(res);
   res.clearCookie(MFA_CHALLENGE_COOKIE);
   res.clearCookie(MFA_SETUP_COOKIE);
+  // Behind Cloudflare Access the login page would sign the browser straight
+  // back in, so the Access session ends too.
+  if (cloudflareAccess.isEnabled() && cloudflareAccess.readAccessToken(req)) {
+    return res.redirect(cloudflareAccess.ACCESS_LOGOUT_PATH);
+  }
   res.redirect('/login');
 });
 

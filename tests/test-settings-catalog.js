@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * services/settingsCatalog.js is the one list of settings keys. Every other
+ * services/settingsCatalog.js is the one list of settings keys (see E12). Every other
  * list of keys either derives from it or is checked against it here:
  *
  *   - config/restartRequiredKeys.js derives from it
@@ -236,6 +236,7 @@ test('the .env export groups keep their titles and never carry JWT_SECRET', () =
       'OCR fallback',
       'Server and security',
       'Single sign-on (OIDC)',
+      'Cloudflare Access',
       'Maintenance',
       'Interface',
     ]

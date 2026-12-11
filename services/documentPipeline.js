@@ -10,12 +10,11 @@
  * Writing the result back to Paperless-ngx stays with the callers, which do it
  * through services/documentProcessingService.js.
  *
- * The three callers grew apart while each had its own copy. They now protect
- * a document the same way: the OCR guards of issue #322, the ignored list
- * before any Paperless-ngx call, the service's failure code and the timeout
- * hint, the external API data, MIN_CONTENT_LENGTH read live. What still
- * differs does so on purpose, and each difference is a named switch in
- * CALLER_PROFILES that says why.
+ * The callers protect a document the same way (see E27): the OCR guards of
+ * issue #322, the ignored list before any Paperless-ngx call, the service's
+ * failure code and the timeout hint, the external API data,
+ * MIN_CONTENT_LENGTH read live. Each deliberate difference is a named switch
+ * in CALLER_PROFILES that says why.
  */
 
 /* config/config.js builds most of its getters at runtime, which the type
@@ -28,6 +27,7 @@ const AIServiceFactory = require('./aiServiceFactory');
 const mistralOcrService = require('./mistralOcrService');
 const skipRuleService = require('./skipRuleService');
 const activityService = require('./activityService');
+const aiAvailability = require('./aiAvailability');
 const { OCR_BEFORE_AI_REASON, documentCarriesTag } = require('./ocrBeforeAi');
 const {
   shouldQueueForOcrOnAiError,
@@ -121,7 +121,7 @@ const CALLER_PROFILES = Object.freeze({
 
 /** Content beyond this many characters is cut before the analysis. */
 const MAX_CONTENT_LENGTH = 50000;
-/** Non-terminal AI failures a tracked document may have before it is failed. */
+/** Non-terminal AI failures a tracked document may have before it is failed (see E28). */
 const MAX_ATTEMPTS = 3;
 
 /**
@@ -176,7 +176,7 @@ class DocumentPipeline {
   }
 
   /**
-   * Claims a document for the calling run. A caller claims before its first
+   * Claims a document for the calling run (see E27). A caller claims before its first
    * check and releases in its finally, after the write-back and the status;
    * a caller that cannot claim leaves the document alone (the scan finds it
    * again on its next run).
@@ -251,7 +251,9 @@ class DocumentPipeline {
    * failed before, ignored, not editable, matched by a skip rule, sent to OCR
    * before its first analysis, too short, waiting for OCR, out of attempts).
    * Throws when the analysis failed; the failure is recorded, or the document
-   * queued for OCR, before it throws.
+   * queued for OCR, before it throws. When the AI provider could not be
+   * reached nothing is recorded, and the error says so
+   * (aiAvailability.isUnavailableError): the caller stops its run.
    *
    * @param {PipelineDocument} doc
    * @param {string[]} existingTags - tag names
@@ -328,8 +330,8 @@ class DocumentPipeline {
       paperlessService.getDocument(doc.id),
     ]);
 
-    // Skip rules come before both OCR and AI: a hundred pages of terms and
-    // conditions should cost neither.
+    // Skip rules (see E29), right after the fetch: they read the content and
+    // the page count.
     if (
       profile.applySkipRules &&
       (await skipRuleService.apply(originalData || doc, content))
@@ -363,6 +365,7 @@ class DocumentPipeline {
 
     // Read per document: a saved MIN_CONTENT_LENGTH applies to the next one.
     const minContentLength = config.minContentLength;
+    // see E34
     if (!content || content.length < minContentLength) {
       console.debug(
         `Document ${doc.id} has insufficient content (${content?.length || 0} chars, minimum: ${minContentLength}), skipping analysis`
@@ -451,6 +454,8 @@ class DocumentPipeline {
 
     // Clear the retry count on success.
     this.forgetAttempts(profile, doc.id);
+    // The provider answered; whatever waited for it goes on.
+    aiAvailability.markAvailable();
     // The caller writes the result back next.
     activityService.step('analysis', doc.id, 'writeback');
     return { analysis, originalData };
@@ -458,7 +463,9 @@ class DocumentPipeline {
 
   /**
    * Records a failed analysis (OCR fallback, failure row, attempt count) and
-   * throws the error the caller logs.
+   * throws the error the caller logs. A provider that could not be reached
+   * records nothing: the error then says so (aiAvailability
+   * .isUnavailableError) and the document is left for a later run.
    *
    * @param {Readonly<CallerProfile>} profile
    * @param {PipelineDocument} doc
@@ -467,6 +474,15 @@ class DocumentPipeline {
    * @returns {Promise<never>}
    */
   async recordAnalysisFailure(profile, doc, analysis, attempts) {
+    // The provider was not there: nothing is wrong with the document. It is
+    // left as it was, without a failure row and without an attempt, and the
+    // caller stops its run (issue #451).
+    if (await aiAvailability.isUnavailable(analysis)) {
+      aiAvailability.markUnavailable(analysis.error);
+      await documentModel.clearProcessingStatusByDocumentId(doc.id);
+      throw aiAvailability.unavailableError(analysis.error);
+    }
+
     const timedOut = isTimeoutError(analysis.error);
     const aiErrorMessage = timedOut
       ? `${buildTimeoutErrorMessage('AI')} Original error: ${analysis.error}`
@@ -542,9 +558,9 @@ class DocumentPipeline {
    *   was removed from the queue, so the document is analysed now and never
    *   queued again.
    *
-   * At most once per document: ocr_queue_history remembers every document
-   * that was ever queued, also after its queue row is gone (done and written
-   * back, removed on the OCR page). A row that is still pending or
+   * See E30. ocr_queue_history remembers every document that was ever
+   * queued, also after its queue row is gone (done and written back, removed
+   * on the OCR page). A row that is still pending or
    * processing never gets this far (isWaitingForOcr).
    *
    * `tagged` matches the tag by name, case-insensitively, through the cached

@@ -91,7 +91,7 @@ function group(overrides = {}) {
 }
 
 async function run() {
-  // --- certainty -----------------------------------------------------
+  // --- certainty (see E23) -------------------------------------------
   assert.strictEqual(suggestions.certaintyFor(group()), 'sure');
   assert.strictEqual(
     suggestions.certaintyFor(group({ reasons: ['token-order'] })),

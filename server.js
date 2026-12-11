@@ -842,8 +842,7 @@ async function startScanning() {
 
     // OCR auto-processing: drain the pending OCR queue without anyone having
     // to press "Process All Pending". Armed after the kill-switch above
-    // because OCR + AI writes results back to Paperless-ngx, which is exactly
-    // what DISABLE_AUTOMATIC_PROCESSING is meant to stop.
+    // (see E32) because OCR + AI writes results back to Paperless-ngx.
     if (ocrAutoProcessService.isEnabled()) {
       const ocrAutoProcessInterval = ocrAutoProcessService.interval;
       console.log(
@@ -851,7 +850,7 @@ async function startScanning() {
         ocrAutoProcessInterval
       );
       const ocrTask = cron.schedule(ocrAutoProcessInterval, async () => {
-        // Never compete with a running scan for the same AI backend.
+        // A scan is running: skip this tick, the next one comes (see E31).
         if (scanControl.running) {
           console.debug(
             '[OCR] Auto-processing skipped: a document scan is currently running.'

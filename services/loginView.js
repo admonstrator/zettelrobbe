@@ -7,6 +7,7 @@
  */
 
 const oidcService = require('./oidcService');
+const passkeyService = require('./passkeyService');
 
 /**
  * @typedef {object} LoginViewOptions
@@ -26,6 +27,8 @@ function renderLoginView(res, options = {}) {
     mfaRequired: Boolean(options.mfaRequired),
     username: options.username || '',
     sso: oidcService.getLoginButton(),
+    // See E42: offered once a passkey exists.
+    passkeyAvailable: passkeyService.hasAnyPasskey(),
   });
 }
 

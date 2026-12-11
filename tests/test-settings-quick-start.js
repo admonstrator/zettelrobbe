@@ -3,7 +3,7 @@
  *
  * Quick start shows the six decisions Zettelrobbe needs, each one row with a
  * summary in words, and opens a step in place with controls that mirror real
- * fields of the form. The real fields stay the single source: a mirror has no
+ * fields of the form (see E16). A mirror has no
  * name, writes through to its real field and fires the events the page
  * listens to there.
  *

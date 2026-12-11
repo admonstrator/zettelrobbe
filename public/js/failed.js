@@ -256,7 +256,7 @@
     if (nextBtn) nextBtn.disabled = totalRecords === 0 || end >= totalRecords;
   }
 
-  // Adapter only: the toast DOM lives in the module kernel (public/js/zr.js).
+  // Adapter only (see E39): the toast DOM lives in the kernel (public/js/zr.js).
   // This classic script runs before that module, so the lookup is deferred to
   // call time — toasts only fire on user interaction, never during load.
   function showToast(message, type = 'success') {

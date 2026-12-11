@@ -5,7 +5,7 @@
  * way a person would read it.
  *
  * Cases:
- *  1. failureNotice() for every failure kind, with no context and with all of
+ *  1. (see E25) failureNotice() for every failure kind, with no context and with all of
  *     it (and the variants in between): no "undefined", no "NaN", no double
  *     spaces, no "0 pairs", no technical words, every body sentence ends with
  *     a full stop, titles are headlines without one

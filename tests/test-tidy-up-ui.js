@@ -445,7 +445,7 @@ async function browserTests(playwright) {
           ''
         );
 
-        // Details is closed, and is the only place with a percentage.
+        // Details is closed, and is the only place with a percentage (see E24).
         assert.strictEqual(
           await page.locator('details.tidy-details[open]').count(),
           0

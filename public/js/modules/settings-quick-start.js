@@ -5,7 +5,7 @@
  * each one row that says in words what is set and opens in place with the few
  * controls that decide it.
  *
- * The real fields stay the single source. A control here carries no name and a
+ * The real fields stay the single source (see E16). A control here carries no name and a
  * data-mirror="<id of the real field>": it shows the real field's value, writes
  * every edit into it and fires the input/change event the page listens to on
  * the real field. Dirty tracking, the unsaved dots, the restart note, the

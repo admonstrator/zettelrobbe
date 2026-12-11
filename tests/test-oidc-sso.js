@@ -1,7 +1,8 @@
 'use strict';
 
 /**
- * Single sign-on through OpenID Connect (routes/oidc.js, services/oidcService.js).
+ * Single sign-on through OpenID Connect (routes/oidc.js, services/oidcService.js);
+ * see E7.
  *
  * A fake provider runs on localhost and behaves like Authentik: an issuer with
  * a path and a trailing slash, a discovery document, RS256 ID tokens and a

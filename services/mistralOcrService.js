@@ -20,6 +20,7 @@ const documentProcessingService = require('./documentProcessingService');
 const pdfPasswordService = require('./pdfPasswordService');
 const pdfUnlockService = require('./pdfUnlockService');
 const activityService = require('./activityService');
+const aiAvailability = require('./aiAvailability');
 const {
   isTimeoutError,
   buildTimeoutErrorMessage,
@@ -1370,9 +1371,16 @@ class MistralOcrService {
           }
         );
       } catch (ocrErr) {
-        throw new Error(`${providerLabel} failed: ${ocrErr.message}`, {
+        /** @type {Error & { code?: string }} */
+        const failed = new Error(`${providerLabel} failed: ${ocrErr.message}`, {
           cause: ocrErr,
         });
+        // Only a request that never reached the provider: a timeout can be
+        // this document's size, and stays a failure of the document.
+        if (aiAvailability.failureClass(ocrErr) === 'connect') {
+          failed.code = aiAvailability.OCR_UNAVAILABLE_CODE;
+        }
+        throw failed;
       }
 
       // The write-back below PATCHes this string into the Paperless-ngx
@@ -1426,6 +1434,12 @@ class MistralOcrService {
           aiResult = await this._runAiAnalysis(normalizedDocumentId, ocrText);
           emit('ai', 'AI analysis complete.');
         } catch (aiErr) {
+          // The AI provider is not there. The text is stored ('done' above),
+          // so only the analysis is outstanding: no failure row, and the
+          // scan analyses the document once the provider answers.
+          if (aiAvailability.isUnavailableError(aiErr)) {
+            throw aiErr;
+          }
           if (isTimeoutError(aiErr)) {
             console.error(
               `[TIMEOUT][AI] AI analysis timed out after OCR for document ${normalizedDocumentId}: ${aiErr.message}`
@@ -1478,7 +1492,17 @@ class MistralOcrService {
           `[TIMEOUT][OCR] OCR pipeline timed out for document ${normalizedDocumentId}: ${error.message}`
         );
       }
-      if (error?.code === PASSWORD_PROTECTED) {
+      if (aiAvailability.isUnavailableError(error)) {
+        // The row keeps its text and its 'done' status; see above.
+      } else if (error?.code === aiAvailability.OCR_UNAVAILABLE_CODE) {
+        // The OCR provider could not be reached (issue #451): back to the
+        // queue for a later run, as if it had not been tried, and no
+        // failure row, since nothing is wrong with the document.
+        await documentModel.updateOcrQueueStatus(
+          normalizedDocumentId,
+          'pending'
+        );
+      } else if (error?.code === PASSWORD_PROTECTED) {
         await documentModel.markOcrQueuePasswordProtected(normalizedDocumentId);
         await recordTerminalFailure(PASSWORD_PROTECTED, 'ocr');
       } else {
@@ -1530,6 +1554,12 @@ class MistralOcrService {
       emit('done', 'AI-only processing finished successfully.');
       return aiResult;
     } catch (error) {
+      // The AI provider is not there: nothing is wrong with the document,
+      // and the stored text waits for the next try.
+      if (aiAvailability.isUnavailableError(error)) {
+        emit('error', `AI analysis failed: ${error.message}`);
+        throw error;
+      }
       if (isTimeoutError(error)) {
         console.error(
           `[TIMEOUT][AI] AI-only OCR analysis timed out for document ${documentId}: ${error.message}`
@@ -1588,8 +1618,13 @@ class MistralOcrService {
     );
 
     if (analysis.error) {
+      if (await aiAvailability.isUnavailable(analysis)) {
+        aiAvailability.markUnavailable(analysis.error);
+        throw aiAvailability.unavailableError(analysis.error);
+      }
       throw new Error(analysis.error);
     }
+    aiAvailability.markAvailable();
 
     const updateData = await documentProcessingService.buildUpdateData(
       analysis,

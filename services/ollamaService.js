@@ -29,6 +29,9 @@ const {
 } = require('./thumbnailCachePaths');
 const RestrictionPromptService = require('./restrictionPromptService');
 
+/** How long a status check waits for Ollama to answer. */
+const STATUS_TIMEOUT_MS = 15000;
+
 /**
  * Service for document analysis using Ollama
  */
@@ -1146,13 +1149,21 @@ class OllamaService {
 
   /**
    * Check if the Ollama service is running
-   * @returns {Promise<boolean>} - True if the service is running, false otherwise
+   *
+   * The error carries the message and the code of what failed, so a caller
+   * can tell a server that is not there from one that answered with an error
+   * (services/aiAvailability.js).
+   *
+   * @returns {Promise<{status: 'ok', model: string|null}|{status: 'error', error?: string, errorCode?: string}>}
    */
   async checkStatus() {
     // use ollama status endpoint
     try {
       const response = await this.client.get(`${this.apiUrl}/api/ps`, {
         headers: this._buildRequestHeaders(),
+        // A status question, not an analysis: the client's 30 minutes would
+        // keep a caller waiting on a host that is switched off.
+        timeout: STATUS_TIMEOUT_MS,
       });
       if (response.status === 200) {
         const data = response.data;
@@ -1167,6 +1178,8 @@ class OllamaService {
     } catch (error) {
       console.error(`Error checking Ollama service status: ${error.message}`);
       console.debug(error);
+      const code = error.code ?? error.cause?.code;
+      return { status: 'error', error: error.message, errorCode: code };
     }
     return { status: 'error' };
   }

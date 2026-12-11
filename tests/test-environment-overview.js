@@ -221,13 +221,13 @@ const entry = (key) => catalog.getEntry(key);
     assert.deepStrictEqual(overview.unused, [
       {
         key: 'AI_TEMPERATURE_GENERATION',
-        removedIn: 'v2026.11.04',
+        removedIn: 'v2026.12.01',
         inEnvironment: false,
         inStored: true,
       },
       {
         key: 'PAPERLESS_USERNAME',
-        removedIn: 'v2026.11.04',
+        removedIn: 'v2026.12.01',
         inEnvironment: true,
         inStored: true,
       },

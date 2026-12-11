@@ -21,7 +21,7 @@
  * 5. The rows written by hand in the view keep the shape the CSS relies on;
  *    the fields of a document and the existing-names switches are switch
  *    rows now, not tiles
- * 6. Every switch row of the rendered page has a hint that says what it does
+ * 6. E15 holds on the rendered page
  */
 
 'use strict';

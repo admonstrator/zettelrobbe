@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
-  <!-- Zettelrobbe icon set. 24x24 grid, stroke-based, inherits currentColor.
+  <!-- Zettelrobbe icon set (see E19). 24x24 grid, stroke-based, inherits currentColor.
        Only icons actually used in the UI live here. -->
 
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>

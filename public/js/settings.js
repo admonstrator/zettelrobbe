@@ -2986,8 +2986,8 @@ function envKeyPinningField(envKey, lockedEnvKeys, ocrProvider) {
   return null;
 }
 
-/* Locks one field: disabled, its value left visible, and its hint says which
-   variable pins it. notedContainers keeps a field container from getting the
+/* Locks one field (see E10): disabled, its value left visible, and its hint
+   says which variable pins it. notedContainers keeps a field container from getting the
    sentence twice. */
 function lockEnvField(setupForm, fieldElement, envKey, notedContainers) {
   // The :disabled styling in the framework carries the visual state. A
@@ -3074,7 +3074,7 @@ function initializeRuntimeOverridePills() {
     console.warn('Failed to parse locked environment keys:', error);
   }
 
-  // Every field with the variable it writes. The locks below and the settings
+  // Every field with the variable it writes (see E12). The locks below and the settings
   // search (modules/settings-nav.js) find a field by it.
   const fieldMappings = [
     { selector: '#paperlessUrl', envKey: 'PAPERLESS_API_URL' },
@@ -3288,6 +3288,9 @@ function initializeRuntimeOverridePills() {
     { selector: '#oidcButtonIcon', envKey: 'OIDC_BUTTON_ICON' },
     { selector: '#oidcButtonColor', envKey: 'OIDC_BUTTON_COLOR' },
     { selector: '#oidcButtonTextColor', envKey: 'OIDC_BUTTON_TEXT_COLOR' },
+    { selector: '#cfAccessEnabled', envKey: 'CF_ACCESS_ENABLED' },
+    { selector: '#cfAccessTeamDomain', envKey: 'CF_ACCESS_TEAM_DOMAIN' },
+    { selector: '#cfAccessAud', envKey: 'CF_ACCESS_AUD' },
   ];
 
   annotateEnvKeys(fieldMappings);

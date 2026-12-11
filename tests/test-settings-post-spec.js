@@ -2,7 +2,7 @@
  * Test: the API documentation of POST /settings describes the fields that
  * changed meaning
  *
- * Two fields of the settings save changed in v2026.11.04 and were not in the
+ * Two fields of the settings save changed in v2026.12.01 and were not in the
  * OpenAPI spec at all: ocrValidationTimeout (seconds, default 120 instead of
  * the old form's 30) and externalApiTransform (a path into the answer, no
  * longer JavaScript). aiTagName said only "Tag name to use", although an

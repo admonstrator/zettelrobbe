@@ -41,4 +41,5 @@ CVE/*
 tests/ui-review/
 
 # Local assistant worktrees and scratch
-.claude/
+.claude/*
+!.claude/rules/

@@ -2,6 +2,7 @@
 
 /**
  * OCR right after the run that queued a document (OCR_RUN_RIGHT_AWAY).
+ * See E31, E32.
  *
  * Without the setting a document the scan or the webhook sends to the OCR
  * queue waits for the OCR cron (or for "Process All Pending"), up to two

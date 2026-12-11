@@ -25,7 +25,7 @@
  *    nothing has the focus (scrollStep), from the shipped module
  * 6. One right edge per card: no control capped inside a topic card, the
  *    row form decided by the type of the control, the rule in the comment
- * 7. A topic is one card like those of every other page: its head names it
+ * 7. (see E14) A topic is one card like those of every other page: its head names it
  *    (group, title, one sentence on what it is for), its body holds the
  *    sections; no card in it, and no text of the settings column outside a
  *    card. A section is a block of that card: its title, one line under it,
@@ -629,7 +629,7 @@ function textOutsideCards(html) {
         unused: [
           {
             key: 'PAPERLESS_USERNAME',
-            removedIn: 'v2026.11.04',
+            removedIn: 'v2026.12.01',
             inEnvironment: true,
           },
         ],

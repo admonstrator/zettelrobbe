@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Who is calling: the one place that reads the session token, compares the
+ * Who is calling (see E4): the one place that reads the session token, compares the
  * API key and verifies the token. Every guard and helper (middleware/authGate.js)
  * and the caller-dependent parts of server.js (rate-limit key, CSRF session
  * identifier, CSRF skip) are built from what this module answers.

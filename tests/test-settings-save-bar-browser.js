@@ -1,5 +1,6 @@
 /**
  * Test: the save bar never covers the settings page, measured in a browser
+ * (see E13)
  *
  * The definition of "the bar is part of the layout": in headless Chrome,
  * at several widths and in several topics, a change makes the bar appear,

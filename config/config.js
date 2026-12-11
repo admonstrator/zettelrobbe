@@ -91,8 +91,9 @@ const startupLog = (currentLevel, level, ...args) => {
   console.info(...args);
 };
 
-// A key is "protected" (operator-injected via docker-compose environment:) when
-// it was present in process.env at startup AND is not a Dockerfile image default.
+// A key is "protected" (operator-injected via docker-compose environment:)
+// when it was present in process.env at startup AND is not a Dockerfile image
+// default; see E9.
 const isProtectedRuntimeEnvKey = (key) => {
   const k = String(key || '').trim();
   if (DOCKERFILE_BAKED_KEYS.has(k)) return false;
@@ -407,6 +408,17 @@ const getOidcConfig = () => ({
   buttonTextColor: String(process.env.OIDC_BUTTON_TEXT_COLOR || '').trim(),
 });
 
+/* Sign-in through Cloudflare Access (see E43). Read on every call like the
+   other auth getters. Off unless CF_ACCESS_ENABLED is set; the normal sign-in
+   keeps working either way. */
+const getCloudflareAccessConfig = () => ({
+  enabled: parseEnvBoolean(process.env.CF_ACCESS_ENABLED, 'no') === 'yes',
+  // The team domain, e.g. myteam.cloudflareaccess.com (or just "myteam").
+  teamDomain: String(process.env.CF_ACCESS_TEAM_DOMAIN || '').trim(),
+  // The Application Audience (AUD) tag of the Access application.
+  audience: String(process.env.CF_ACCESS_AUD || '').trim(),
+});
+
 /* Skip rules: documents that never reach OCR or AI. Read on every call so a
    change on the settings page applies to the next scan without a restart. */
 const getSkipRulesConfig = () => {
@@ -646,7 +658,7 @@ const MUST_HAVE_PROMPT = `  Return the result EXCLUSIVELY as a JSON object. The 
   }`;
 
 module.exports = {
-  PAPERLESS_AI_VERSION: 'v2026.11.04',
+  PAPERLESS_AI_VERSION: 'v2026.12.01',
   CONFIGURED: false,
   configSourceMode: CONFIG_SOURCE_MODE,
   getApiKey,
@@ -654,6 +666,7 @@ module.exports = {
   getTrustProxy,
   getCookieSecureMode,
   getOidcConfig,
+  getCloudflareAccessConfig,
   getSkipRulesConfig,
   isProtectedRuntimeEnvKey,
   getStartupEnvironment,
@@ -704,6 +717,7 @@ defineLive(module.exports, {
     parseTokenCount(process.env.RESPONSE_TOKENS, 1000, 'RESPONSE_TOKENS'),
   // Minimum extracted-text length before a document is sent to AI analysis.
   // Documents below this are skipped or routed to OCR fallback. Default 10.
+  // see E34
   minContentLength: () => envInt('MIN_CONTENT_LENGTH', '10'),
   aiTemperatureAnalysis: () =>
     parseTemperature(
@@ -811,6 +825,7 @@ defineLive(module.exports, {
   customFields: () => env('CUSTOM_FIELDS'),
   aiProvider: () => env('AI_PROVIDER', 'openai'),
   // Read when the scheduler is armed at boot; SCAN_INTERVAL is a restart key.
+  // The default interval: see E41.
   scanInterval: () => env('SCAN_INTERVAL', '*/30 * * * *'),
   // Reconciliation: periodic cleanup of stale documents deleted in Paperless-ngx
   reconciliationInterval: () => env('RECONCILIATION_INTERVAL', '0 * * * *'),
