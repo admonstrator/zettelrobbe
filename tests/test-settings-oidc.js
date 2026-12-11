@@ -667,9 +667,11 @@ function fullOidcBody(overrides = {}) {
         assert.strictEqual(response.status, 200);
         assert.strictEqual(body.success, false);
         assert.ok(body.error.includes('invalid_client'), body.error);
-        assert.ok(
-          body.error.includes('https://other.example.com/auth/oidc/callback'),
-          body.error
+        // A regex, not includes(): the error is text that names the URI,
+        // and CodeQL reads includes() with a URL as a URL check.
+        assert.match(
+          body.error,
+          /\bhttps:\/\/other\.example\.com\/auth\/oidc\/callback\b/
         );
       } finally {
         providerB.redirectUris = null;
