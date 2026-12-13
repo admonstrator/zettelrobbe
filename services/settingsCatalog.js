@@ -593,7 +593,7 @@ const CATALOG = Object.freeze([
       type: 'url',
       default: '',
       field: 'customBaseUrl',
-      ...PS,
+      ...PSW,
     }),
     setting('CUSTOM_API_KEY', {
       type: 'secret',
@@ -605,7 +605,7 @@ const CATALOG = Object.freeze([
       type: 'string',
       default: '',
       field: 'customModel',
-      ...PS,
+      ...PSW,
     }),
     setting('AZURE_ENDPOINT', {
       type: 'url',

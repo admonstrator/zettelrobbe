@@ -2,6 +2,7 @@
 const Database = require('better-sqlite3');
 const path = require('path');
 const fs = require('fs');
+const { OCR_BEFORE_AI_REASON } = require('../services/ocrBeforeAi');
 
 // Ensure data directory exists
 const dataDir = path.join(process.cwd(), 'data');
@@ -744,6 +745,16 @@ const upsertProcessingStatus = db.prepare(`
 
 const clearProcessingStatus = db.prepare(`
   DELETE FROM processing_status WHERE document_id = ?
+`);
+
+const requeueFailedOcrItem = db.prepare(`
+  UPDATE ocr_queue SET
+    status = 'pending',
+    processed_at = NULL
+  WHERE document_id = ?
+    AND status = 'failed'
+    AND COALESCE(password_protected, 0) = 0
+    AND COALESCE(reason, '') <> ?
 `);
 
 const getActiveProcessing = db.prepare(`
@@ -2408,12 +2419,22 @@ module.exports = {
     }
   },
 
+  // A reset also puts the document's failed OCR queue row back to pending, so
+  // OCR tries it again. A password-protected PDF stays failed: it would only
+  // fail again until it is unlocked (see E33). A row of OCR before AI stays
+  // failed too, and the next scan analyses the old text (see E30).
   async resetFailedDocument(documentId) {
     try {
-      const result = db
-        .prepare('DELETE FROM failed_documents WHERE document_id = ?')
-        .run(documentId);
-      return result.changes > 0;
+      const reset = db.transaction((id) => {
+        const result = db
+          .prepare('DELETE FROM failed_documents WHERE document_id = ?')
+          .run(id);
+        if (result.changes > 0) {
+          requeueFailedOcrItem.run(id, OCR_BEFORE_AI_REASON);
+        }
+        return result.changes > 0;
+      });
+      return reset(documentId);
     } catch (error) {
       console.error('[ERROR] resetting failed document:', error);
       return false;
@@ -2439,6 +2460,9 @@ module.exports = {
         db.prepare(
           `DELETE FROM processing_status WHERE document_id IN (${placeholders})`
         ).run(...documentIds);
+        for (const documentId of documentIds) {
+          requeueFailedOcrItem.run(documentId, OCR_BEFORE_AI_REASON);
+        }
 
         return deleteFailedResult.changes;
       });

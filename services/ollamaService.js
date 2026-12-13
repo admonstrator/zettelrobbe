@@ -515,9 +515,9 @@ class OllamaService {
             Do not change the value of field_name, only fill out the values. If the field is about money only add the number without currency and always use a . for decimal places.
             {
                 "title": "xxxxx",
-                "correspondent": "xxxxxxxx",
+                "correspondent": "<name of the sender, without address>",
                 "tags": ["Tag1", "Tag2", "Tag3", "Tag4"],
-                "document_type": "Invoice/Contract/...",
+                "document_type": "<document type in the language of the document>",
                 "document_date": "YYYY-MM-DD",
                 "language": "en/de/es/...",
                 %CUSTOMFIELDS%
