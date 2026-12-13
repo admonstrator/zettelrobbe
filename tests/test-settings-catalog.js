@@ -300,6 +300,30 @@ test('values from the environment follow the surface', () => {
   assert.ok('API_KEY' in save);
 });
 
+// Issue #256: a fresh install with AI_PROVIDER=custom prefilled neither the
+// address nor the model, although every other provider's were.
+test('the wizard prefills the address and model of every provider', () => {
+  const env = {
+    AI_PROVIDER: 'custom',
+    CUSTOM_BASE_URL: 'https://api.example.com/v1',
+    CUSTOM_MODEL: 'some-model',
+  };
+  const wizard = catalog.defaultsFromEnv(env, 'wizard');
+  assert.strictEqual(wizard.CUSTOM_BASE_URL, 'https://api.example.com/v1');
+  assert.strictEqual(wizard.CUSTOM_MODEL, 'some-model');
+  for (const key of [
+    'OPENAI_MODEL',
+    'OLLAMA_API_URL',
+    'OLLAMA_MODEL',
+    'AZURE_ENDPOINT',
+    'AZURE_DEPLOYMENT_NAME',
+    'ANTHROPIC_API_URL',
+    'ANTHROPIC_MODEL',
+  ]) {
+    assert.ok(key in wizard, `${key} is prefilled by the wizard`);
+  }
+});
+
 test('lists: arrays as they are, strings split, trimmed, then empties dropped', () => {
   assert.deepStrictEqual(catalog.normalizeList(undefined), []);
   assert.deepStrictEqual(catalog.normalizeList(''), []);
