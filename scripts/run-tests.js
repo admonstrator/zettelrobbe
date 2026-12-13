@@ -104,6 +104,7 @@ const TESTS = {
     'test-prompt-existing-data-serialization.js',
   'restricted-document-types-placeholder':
     'test-restricted-document-types-placeholder.js',
+  'analysis-prompt-examples': 'test-analysis-prompt-examples.js',
   'ssrf-url-validation': 'test-ssrf-url-validation.js',
   'external-api-ssrf-block': 'test-external-api-ssrf-block.js',
   'external-api-data': 'test-external-api-data.js',
@@ -367,6 +368,7 @@ const AREAS = {
     'prompt-existing-data-serialization',
     'external-api-data',
     'restricted-document-types-placeholder',
+    'analysis-prompt-examples',
     'token-limit-config',
     'truncate-returns-string',
   ],
