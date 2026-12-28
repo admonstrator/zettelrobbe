@@ -130,10 +130,11 @@ function loadFormatter(metaContent) {
   return loadSandbox(metaContent).window.zrDate;
 }
 
-// No timezone suffix anywhere below: the values are parsed as local time, so
-// the day stays the day whatever TZ the runner has.
-const SEPTEMBER_THIRD = '2026-09-03 07:05:09';
-const AUGUST_FIFTEENTH = '2026-08-15 14:32:05';
+// "T" without a zone suffix: parsed as local time, so the day stays the day
+// whatever TZ the runner has. The SQLite shape with a space is UTC and is
+// covered by its own check below.
+const SEPTEMBER_THIRD = '2026-09-03T07:05:09';
+const AUGUST_FIFTEENTH = '2026-08-15T14:32:05';
 
 check('pads the month and the day in the German format', () => {
   const zrDate = loadFormatter('DD.MM.YYYY');
@@ -171,10 +172,7 @@ check('accepts the shapes the endpoints actually return', () => {
   const sandbox = loadSandbox('DD.MM.YYYY');
   const { zrDate } = sandbox.window;
 
-  // SQLite hands out a space where ISO wants a T, and Safari refuses that.
-  assert.strictEqual(zrDate.format('2026-09-03 07:05:09'), '03.09.2026');
   assert.strictEqual(zrDate.format('2026-09-03T07:05:09'), '03.09.2026');
-  assert.strictEqual(zrDate.format('2026-09-03'), '03.09.2026');
 
   // Built inside the sandbox on purpose: a Date from this file belongs to
   // another realm, where `instanceof Date` is false for reasons that have
@@ -183,6 +181,55 @@ check('accepts the shapes the endpoints actually return', () => {
     vm.runInContext('window.zrDate.format(new Date(2026, 8, 3))', sandbox),
     '03.09.2026'
   );
+});
+
+check('reads the SQLite timestamp as UTC and shows it in local time', () => {
+  // SQLite stores CURRENT_TIMESTAMP as UTC without a zone. The runner's TZ is
+  // switched on purpose so the result cannot depend on where the test runs.
+  const previousTz = process.env.TZ;
+  try {
+    // ISO date-only strings represent midnight UTC.
+    process.env.TZ = 'UTC';
+    const utc = loadFormatter('DD.MM.YYYY');
+    assert.strictEqual(utc.format('2026-09-03'), '03.09.2026');
+    assert.strictEqual(utc.format('2026-09-03 07:05:09'), '03.09.2026');
+
+    process.env.TZ = 'Pacific/Auckland'; // UTC+12 in September
+    const auckland = loadFormatter('DD.MM.YYYY');
+    assert.strictEqual(
+      auckland.formatDateTime('2026-09-03 18:05:09'),
+      '04.09.2026 06:05:09'
+    );
+    assert.strictEqual(auckland.format('2026-09-03 18:05:09'), '04.09.2026');
+
+    process.env.TZ = 'America/Los_Angeles'; // UTC-7 in September
+    const angeles = loadFormatter('YYYY-MM-DD');
+    assert.strictEqual(
+      angeles.formatDateTime('2026-09-03 02:05:09'),
+      '2026-09-02 19:05:09'
+    );
+    assert.strictEqual(
+      angeles.formatDateTime('2026-09-03 02:05:09.250'),
+      '2026-09-02 19:05:09'
+    );
+
+    // Unchanged: local input and zoned ISO.
+    assert.strictEqual(
+      angeles.formatDateTime('2026-09-03T02:05:09'),
+      '2026-09-03 02:05:09'
+    );
+    assert.strictEqual(
+      angeles.formatDateTime('2026-09-03T02:05:09Z'),
+      '2026-09-02 19:05:09'
+    );
+    assert.strictEqual(
+      angeles.formatDateTime('2026-09-03T02:05:09+02:00'),
+      '2026-09-02 17:05:09'
+    );
+  } finally {
+    if (previousTz === undefined) delete process.env.TZ;
+    else process.env.TZ = previousTz;
+  }
 });
 
 check('leaves the empty cell to its caller', () => {

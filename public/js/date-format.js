@@ -32,9 +32,12 @@
     return FORMATS[requested] ? requested : FALLBACK_FORMAT;
   }
 
+  // SQLite writes CURRENT_TIMESTAMP in UTC with a space and no zone.
+  const SQLITE_UTC = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?$/;
+
   /**
    * Accepts what the endpoints actually hand out: ISO strings, SQLite's
-   * "YYYY-MM-DD HH:MM:SS" (which Safari refuses over the space), Date objects
+   * "YYYY-MM-DD HH:MM:SS" (UTC, which Safari refuses over the space), Date objects
    * and epoch milliseconds. Returns null for everything that is not a real
    * date, so each caller decides for itself what an empty cell should read.
    */
@@ -45,10 +48,14 @@
       return Number.isNaN(value.getTime()) ? null : value;
     }
 
-    const parsed =
-      typeof value === 'number'
-        ? new Date(value)
-        : new Date(String(value).replace(' ', 'T'));
+    let parsed;
+    if (typeof value === 'number') {
+      parsed = new Date(value);
+    } else {
+      const text = String(value);
+      const iso = text.replace(' ', 'T');
+      parsed = new Date(SQLITE_UTC.test(text) ? iso + 'Z' : iso);
+    }
 
     return Number.isNaN(parsed.getTime()) ? null : parsed;
   }
