@@ -32,6 +32,7 @@ function formatStatus(status) {
 
 const TESTS = {
   'dashboard-stats-cache': 'test-dashboard-stats-cache.js',
+  'processed-today-local-day': 'test-processed-today-local-day.js',
   'document-type-restriction': 'test-document-type-restriction.js',
   'effective-document-count-cache': 'test-effective-document-count-cache.js',
   'tag-cache-page-size': 'test-tag-cache-page-size.js',
@@ -321,6 +322,7 @@ const AREAS = {
   ],
   processing: [
     'dashboard-stats-cache',
+    'processed-today-local-day',
     'document-type-restriction',
     'ignore-tags-filter',
     'remove-tags-after-processing',

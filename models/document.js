@@ -1645,7 +1645,7 @@ module.exports = {
           `
           SELECT COUNT(*) as count 
           FROM processed_documents 
-          WHERE date(processed_at) = date('now', 'localtime')`
+          WHERE date(processed_at, 'localtime') = date('now', 'localtime')`
         )
         .get();
 
