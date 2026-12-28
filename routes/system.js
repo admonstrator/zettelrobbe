@@ -362,7 +362,7 @@ router.get('/api/update-check', isAuthenticated, async (req, res) => {
  *                 version:
  *                   type: string
  *                   description: The current release
- *                   example: v2026.12.01
+ *                   example: v2026.12.02
  *                 entries:
  *                   type: array
  *                   description: Release notes of the current release, also when show is false, so the dialog can be opened again on request
