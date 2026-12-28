@@ -68,7 +68,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          platforms: ${{ inputs.build_arm64 && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
+          platforms: ${{ (github.event_name == 'schedule' || inputs.build_arm64) && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
           cache-from: type=registry,ref=${{ env.DOCKERHUB_REPO }}:buildcache-base-lite
           cache-to: type=registry,ref=${{ env.DOCKERHUB_REPO }}:buildcache-base-lite,mode=min
         timeout-minutes: 60
