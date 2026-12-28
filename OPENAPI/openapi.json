@@ -3287,7 +3287,7 @@
                     "version": {
                       "type": "string",
                       "description": "The current release",
-                      "example": "v2026.12.01"
+                      "example": "v2026.12.02"
                     },
                     "entries": {
                       "type": "array",

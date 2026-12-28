@@ -297,6 +297,14 @@ const RELEASES = [
       'Fix: "Test connection" for single sign-on uses the configured redirect URI. Before, it sent an address the provider never knew, so Authentik and similar providers always answered invalid_client although the login worked',
     ],
   },
+  {
+    version: 'v2026.12.02',
+    entries: [
+      'Fix: History, the failed and ignored documents, the OCR queue and the dashboard show times in your local time. Before, they showed UTC, so an entry could carry the wrong hour or even the wrong day',
+      'Fix: "Processed today" on the dashboard counts the local day of the server. Before, documents processed around midnight could be missing or counted on the wrong day. In Docker, set TZ (for example TZ=Europe/Berlin) if the day should follow your time zone',
+      'Security: Updated dependencies, including a fix for a moderate advisory in axios',
+    ],
+  },
 ];
 
 const latestRelease = RELEASES[RELEASES.length - 1];
